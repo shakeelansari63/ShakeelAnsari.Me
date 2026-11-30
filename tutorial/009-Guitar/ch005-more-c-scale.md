@@ -1,5 +1,3 @@
-# More C Scales
-
 You can find the C scale in many places on the guitar. In the last chapter, we learned one variation of the C scale. Here are more C scales for practice.
 
 The C scale is a very important scale in music. It is used in many songs. So it is good to learn it well and play it smoothly.

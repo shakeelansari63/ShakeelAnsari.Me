@@ -28,11 +28,18 @@ export default function GuitarTab({ raw, isLight }: Props) {
       style={{ margin: '1.25rem 0' }}
     >
       <div
-        className="overflow-x-auto rounded-lg"
+        className="rounded-lg"
         style={{
           padding: '0.85rem 1rem',
           background: palette.panelBg,
           border: `1px solid ${palette.panelBorder}`,
+          // Horizontal scroll only: with `overflow-x: auto` the `visible`
+          // overflow-y computes to `auto`, and the tight 0.9 line-height makes
+          // Chrome count the glyph ink as overflow — producing a stray 1-2px
+          // vertical scroll. Pin overflow-y to `hidden`; the panel padding is
+          // larger than the ink overshoot, so nothing gets clipped.
+          overflowX: 'auto',
+          overflowY: 'hidden',
         }}
         tabIndex={0}
         aria-label="Guitar tablature"
@@ -54,9 +61,14 @@ export default function GuitarTab({ raw, isLight }: Props) {
         <pre
           style={{
             margin: 0,
+            // Ant Design's reset sets `pre { overflow: auto }`, which turns the
+            // tab lines into their own scroll box; with the tight line-height
+            // that produced a 1-2px vertical scroll inside the pre while the
+            // lyrics above stayed put. Let the panel wrapper own scrolling.
+            overflow: 'visible',
             whiteSpace: 'pre',
             fontSize: '0.85rem',
-            lineHeight: 1.55,
+            lineHeight: 0.9,
             color: palette.text,
             fontFamily:
               "'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace",

@@ -61,6 +61,12 @@ This project is a **PHP 8.1+ REST API** using **Slim Framework 4** with naked **
 
 ### Relative Image Paths in Markdown
 - Tutorial chapter markdown can use `![alt](images/foo.png)`; the chapter content endpoint rewrites it to `/api/learn/images/{folder}/foo.png` via `rewriteLearnImageUrls()` in `helpers.php`. Authors should not hardcode `/api/...` in chapter markdown.
+
+### Learn (Tutorial) Endpoints
+- `GET /learn/subjects` → `{ data: [{ id, title, folder, sort_order, thumbnail }] }`, ordered by `sort_order DESC, id ASC`.
+- `GET /learn/subjects/{id}/chapters` → `{ data: [{ id, chapter_id, title, sort_order }] }`, ordered by `sort_order ASC, id ASC`. `chapter_id` is the URL segment (`ch005-more-c-scale`).
+- `GET /learn/subjects/{subjectId}/chapters/{chapterId}/content` → `{ title, content, prev, next }`. `content` has image URLs rewritten; `prev`/`next` are `{ chapter_id, title }` or `null` and are computed in the same request from the chapter's `sort_order`/`id` (matching the list ordering), so the reader can render its previous/next bar without a second call. Adding fields here is backward compatible — keep the key names in sync with `ChapterContent` in `ui/src/services/api.ts`.
+- `GET /learn/images/{folder}/{name}` serves chapter images from `tutorial/{folder}/images/`; unknown/missing files fall back to `_default_thumbnail.svg`.
 - Products rewrite `](images/` inline in `products-routes.php`; blogs use `rewriteImageUrls()` with a `blogId`.
 
 ### Markdown Content (Sync Logic)

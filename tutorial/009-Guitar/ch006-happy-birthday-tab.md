@@ -1,4 +1,4 @@
-# Play Happy Birthday Song
+## Play Happy Birthday Song
 
 > **Note**: An open string is shown as `0` in the tab. Do not press the string down on any fret. Just pluck it.
 
@@ -65,3 +65,7 @@ tabs: e(10), e(10), e(9), e(5), e(7), e(4)
 | e (6th) | 5 | 1 |
 | e (6th) | 7 | 3 |
 | e (6th) | 4 | 1 |
+
+---
+
+### Credits: [AJ's 6 Strings Guitar Classes](https://www.instagram.com/ajs6strings/)

@@ -159,10 +159,22 @@ export async function fetchSubjectChapters(
   }
 }
 
+export interface ChapterLink {
+  chapter_id: string;
+  title: string;
+}
+
+export interface ChapterContent {
+  title: string;
+  content: string;
+  prev: ChapterLink | null;
+  next: ChapterLink | null;
+}
+
 export async function fetchChapterContent(
   subjectId: string,
   chapterId: string,
-): Promise<{ title: string; content: string } | null> {
+): Promise<ChapterContent | null> {
   try {
     const res = await fetch(
       `/api/learn/subjects/${subjectId}/chapters/${chapterId}/content`,

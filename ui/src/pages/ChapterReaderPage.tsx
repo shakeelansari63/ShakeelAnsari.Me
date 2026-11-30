@@ -6,7 +6,9 @@ import { LeftOutlined } from '@ant-design/icons';
 import ToolBar from '../components/shared/ToolBar';
 import MarkdownRenderer from '../components/shared/MarkdownRenderer';
 import PageFooter from '../components/shared/PageFooter';
+import ChapterNavigation from '../components/Learn/ChapterNavigation';
 import { fetchChapterContent } from '../services/api';
+import type { ChapterLink } from '../services/api';
 import { seo } from '../data/seo';
 import { buildSubjectTitle } from '../services/helper';
 
@@ -18,17 +20,23 @@ export default function ChapterReaderPage() {
   const navigate = useNavigate();
   const [title, setTitle] = useState('');
   const [content, setContent] = useState('');
+  const [prev, setPrev] = useState<ChapterLink | null>(null);
+  const [next, setNext] = useState<ChapterLink | null>(null);
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
 
   useEffect(() => {
     if (subjectId && chapterId) {
+      setLoading(true);
+      setNotFound(false);
       fetchChapterContent(subjectId, chapterId)
         .then(data => {
           if (data) {
             const subjectTitle = buildSubjectTitle(subjectId);
             setTitle(`${data.title} — ${subjectTitle}`);
             setContent(data.content);
+            setPrev(data.prev ?? null);
+            setNext(data.next ?? null);
           } else {
             setNotFound(true);
           }
@@ -81,7 +89,12 @@ export default function ChapterReaderPage() {
               {title}
             </h1>
             <MarkdownRenderer content={content} />
-            <PageFooter />
+            <ChapterNavigation
+              prev={prev}
+              next={next}
+              onNavigate={(id) => navigate(`/learn/${subjectId}/${id}`)}
+            />
+            <PageFooter style={{ marginTop: 8, paddingTop: 0 }} />
           </article>
         )}
       </div>

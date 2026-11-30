@@ -79,3 +79,7 @@ tabs: e(11, 10, 8, 7, 8, 8, 8, 8)
 ```
 
 #### Repeat For Nazron ke Saamne Main, Aata Nahi Tumhare ...
+
+---
+
+### Credits: [AJ's 6 Strings Guitar Classes](https://www.instagram.com/ajs6strings/)

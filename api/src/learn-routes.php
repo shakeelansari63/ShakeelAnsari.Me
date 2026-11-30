@@ -85,7 +85,7 @@ return function (App $app, ?PDO $pdo) {
 
         try {
             $stmt = $pdo->prepare(
-                "SELECT c.md_file, c.title, s.folder
+                "SELECT c.id, c.md_file, c.title, c.sort_order, s.folder
                  FROM learn_chapters c
                  JOIN learn_subjects s ON s.id = c.subject_id
                  WHERE c.subject_id = ? AND c.chapter_id = ?",
@@ -111,12 +111,42 @@ return function (App $app, ?PDO $pdo) {
                 );
             }
 
+            // Neighbours in the same subject, using the same ordering as the
+            // chapter list (sort_order, then id for ties). Titles are included
+            // so the reader can render its prev/next bar without a second call.
+            $neighbourSql =
+                "SELECT chapter_id, title
+                 FROM learn_chapters
+                 WHERE subject_id = ? AND (sort_order %s ? OR (sort_order = ? AND id %s ?))
+                 ORDER BY sort_order %s, id %s
+                 LIMIT 1";
+
+            $prevStmt = $pdo->prepare(sprintf($neighbourSql, "<", "<", "DESC", "DESC"));
+            $prevStmt->execute([
+                $subjectId,
+                (int) $row["sort_order"],
+                (int) $row["sort_order"],
+                (int) $row["id"],
+            ]);
+            $prev = $prevStmt->fetch() ?: null;
+
+            $nextStmt = $pdo->prepare(sprintf($neighbourSql, ">", ">", "ASC", "ASC"));
+            $nextStmt->execute([
+                $subjectId,
+                (int) $row["sort_order"],
+                (int) $row["sort_order"],
+                (int) $row["id"],
+            ]);
+            $next = $nextStmt->fetch() ?: null;
+
             $content = file_get_contents($file);
             $content = rewriteLearnImageUrls($content, $row["folder"]);
 
             return jsonResponse($response, [
                 "title" => $row["title"],
                 "content" => $content,
+                "prev" => $prev,
+                "next" => $next,
             ]);
         } catch (PDOException $e) {
             return jsonResponse($response, ["error" => "Database error"], 500);

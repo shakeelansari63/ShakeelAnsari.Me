@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react';
 import { Divider, Space, Typography } from 'antd';
 import { GithubOutlined, LinkedinOutlined, TwitterOutlined, StarOutlined } from '@ant-design/icons';
 import { seo } from '../../data/seo';
@@ -5,9 +6,11 @@ import { userData } from '../../data/profile';
 
 interface Props {
   className?: string;
+  /** Inline overrides win over the default `mt-8 pt-6` spacing. */
+  style?: CSSProperties;
 }
 
-export default function PageFooter({ className }: Props) {
+export default function PageFooter({ className, style }: Props) {
   const repoUrl = 'https://github.com/shakeelansari63/ShakeelAnsari.Me';
   const { Text } = Typography;
 
@@ -17,7 +20,10 @@ export default function PageFooter({ className }: Props) {
   };
 
   return (
-    <footer className={`mt-8 pt-6 mb-8 ${className || ''}`} style={{ paddingBottom: 32, marginBottom: 32 }}>
+    <footer
+      className={`mt-8 pt-6 mb-8 ${className || ''}`}
+      style={{ paddingBottom: 32, marginBottom: 32, ...style }}
+    >
       <Divider orientation="left" style={{ marginBottom: 16 }}>
         <Text type="secondary" strong>
           {'\u00A9'} {seo.domain}

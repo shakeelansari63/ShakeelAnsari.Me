@@ -203,19 +203,35 @@ export interface RenderedTab {
   rows: TabRow[];
 }
 
+/**
+ * Filler drawn between notes. An em dash is a full-width glyph in a monospace
+ * face, so consecutive fillers visually join into one continuous string.
+ */
+const FILLER = '—';
+
+/** One space each side of a note so the filler never touches the number. */
 function splitCell(
   label: string,
   width: number,
 ): { left: string; label: string; right: string } {
-  const padding = Math.max(0, width - label.length);
+  const hasGap = width - label.length >= 2;
+  const gap = hasGap ? 1 : 0;
+  const padding = Math.max(0, width - label.length - gap * 2);
   const left = Math.floor(padding / 2);
   const right = padding - left;
-  return { left: '-'.repeat(left), label, right: '-'.repeat(right) };
+  const space = ' '.repeat(gap);
+  return {
+    left: `${FILLER.repeat(left)}${space}`,
+    label,
+    right: `${space}${FILLER.repeat(right)}`,
+  };
 }
 
 function centerInCell(label: string, width: number): string {
-  const { left, right } = splitCell(label, width);
-  return `${left}${label}${right}`;
+  const padding = Math.max(0, width - label.length);
+  const left = Math.floor(padding / 2);
+  const right = padding - left;
+  return `${FILLER.repeat(left)}${label}${FILLER.repeat(right)}`;
 }
 
 export function buildTabLines(parsed: ParsedTab): RenderedTab {
@@ -237,13 +253,13 @@ export function buildTabLines(parsed: ParsedTab): RenderedTab {
         continue;
       }
       if (step.kind === 'rest') {
-        tokens.push({ text: '-'.repeat(cellWidth), kind: 'plain' });
+        tokens.push({ text: FILLER.repeat(cellWidth), kind: 'plain' });
         continue;
       }
 
       const note = step.notes.find((candidate) => candidate.string === stringName);
       if (!note) {
-        tokens.push({ text: '-'.repeat(cellWidth), kind: 'plain' });
+        tokens.push({ text: FILLER.repeat(cellWidth), kind: 'plain' });
         continue;
       }
 

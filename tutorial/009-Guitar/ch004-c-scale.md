@@ -1,5 +1,3 @@
-# C Scale
-
 ## What Is a Scale?
 
 A scale is a set of notes played in order.

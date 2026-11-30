@@ -1,5 +1,3 @@
-# Finger Exercise
-
 This is your first playing exercise. It trains your fretting hand to move one finger at a time, cleanly and evenly.
 
 ![Numbered fingers 1 to 4 and fret numbers on the guitar fretboard](images/002-guitar-finger-fretboard.png)
