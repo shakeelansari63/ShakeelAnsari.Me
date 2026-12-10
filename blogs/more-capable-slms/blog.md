@@ -1,13 +1,13 @@
 ---
-title: AI Model Fine-Tuning and Knowledge Distillation on Limited Hardware
-excerpt: Learn how I experimented with SFT, LoRA/QLoRA, and local vs. remote sequence-level knowledge distillation on Golang tasks using a 4 GB GPU and Groq.
-date: 2026-12-06
+title: Transfer specialization for LLM to Smaller and Faster SLM
+excerpt: How I experimented with SFT, LoRA/QLoRA, and sequence-level knowledge distillation to transfer specialized knowledge from LLM to SLM.
+date: 2026-12-09
 readTime: 10 min read
-bannerImage: finetuning-distillation.png
+bannerImage: 0-finetuning-distillation.png
 tags: AI Engineering, Fine-Tuning, Knowledge Distillation, LoRA, QLoRA, Groq, Python
 ---
 
-![Hero](1-ai-model-finetuning-distillation.png)
+![Hero](1-finetuning-distillation-hero.png)
 
 ## Hey there, fellow AI engineering explorers!
 
