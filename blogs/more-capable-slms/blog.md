@@ -19,6 +19,10 @@ It turns out you can do quite a bit if you choose compact models, keep sequences
 
 In this post, I'll share what I learned while performing knowledge distillation experiments and fine-tuning SLMs on **Golang coding prompts**.
 
+> Knowledge distillation is a widely used and legitimate machine learning technique. However, **not every model provider allows its API outputs to be used for training or improving other models**. Some providers restrict or prohibit using their proprietary model outputs to develop competing models, or require explicit permission.  
+Before using any model as a teacher, always review its license, API Terms of Service, and applicable usage policies. The code examples and models used in this experiment are for educational purposes only.  
+**Always respect model licenses, provider policies, applicable laws, and intellectual property rights when conducting distillation experiments.**
+
 ---
 
 ## Before We Dive In: How Does a Model Learn?
