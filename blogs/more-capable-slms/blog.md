@@ -7,7 +7,7 @@ bannerImage: 0-finetuning-distillation.png
 tags: AI Engineering, Fine-Tuning, Knowledge Distillation, LoRA, QLoRA, Groq, Python, AI
 ---
 
-![Hero](1-finetuning-distillation-hero.png)
+![Hero Finetuning](1-finetuning-distillation-hero.png)
 
 ## Hey there, fellow AI engineering explorers!
 
@@ -303,6 +303,8 @@ A few practical lessons stood out:
 - **Understand what the loss tells you:** A decreasing CE loss means the student is fitting the training targets. It does not automatically mean the student will perform well on new prompts.
 - **Test with fresh prompts:** My experiments use only 20 training prompts and a quick-sort test question. That may be fine for a small experiment, but not enough to establish general coding ability or reliable generalization.
 
+---
+
 ## The Road Ahead
 
 These experiments helped me understand how fine-tuning and knowledge distillation work in practice, even with limited hardware. There is still plenty to explore.
@@ -315,6 +317,8 @@ Some useful next steps would be:
 - Explore word-level distillation using teacher token probabilities, where the teacher makes those probabilities available.
 
 The last point is especially interesting because my current experiments use generated text, not teacher logits. That makes sequence-level distillation a practical starting point, while leaving soft-target distillation as a future experiment.
+
+---
 
 ## Wrapping Up
 
