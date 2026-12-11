@@ -1,10 +1,10 @@
 ---
-title: Transfer specialization for LLM to Smaller and Faster SLM
+title: Transfer Specialization and Capabilities from an LLM to a Faster SLM
 excerpt: How I experimented with SFT, LoRA/QLoRA, and sequence-level knowledge distillation to transfer specialized knowledge from LLM to SLM.
 date: 2026-12-09
 readTime: 10 min read
 bannerImage: 0-finetuning-distillation.png
-tags: AI Engineering, Fine-Tuning, Knowledge Distillation, LoRA, QLoRA, Groq, Python
+tags: AI Engineering, Fine-Tuning, Knowledge Distillation, LoRA, QLoRA, Groq, Python, AI
 ---
 
 ![Hero](1-finetuning-distillation-hero.png)
@@ -17,28 +17,29 @@ I have a modest **4 GB VRAM GPU** and access to `openai/gpt-oss-20b` through **G
 
 It turns out you can do quite a bit if you choose compact models, keep sequences short, and pick techniques that fit your hardware.
 
-In this post, I'll share what I learned while moving from basic CUDA checks to fine-tuning and two knowledge distillation experiments on **Golang coding prompts**.
+In this post, I'll share what I learned while performing knowledge distillation experiments and fine-tuning SLMs on **Golang coding prompts**.
+
+---
 
 ## Before We Dive In: How Does a Model Learn?
 
-Think of a language model as a huge collection of adjustable knobs called **parameters (weights)**. These weights influence how the model processes information and generates responses.
+Think of a language model as a machine with a huge collection of adjustable knobs called **parameters (weights)**. These weights influence how the model processes information and generates responses.
 
 Training adjusts those weights to make the model's predictions more accurate.
 
 ### Tokens, logits, and training loss
 
-Models don't read text exactly as we do. A **tokenizer** breaks text into smaller pieces called tokens. These might be whole words, parts of words, or punctuation. It then converts them into numbers called **token IDs**.
+Models don't read text exactly as we do. A small program called a **tokenizer** breaks text into smaller pieces called tokens. These might be whole words, parts of words, or punctuation. It then converts them into numbers called **token IDs**.
 
-The model processes those IDs and produces scores called **logits**. These scores represent how likely each possible next token is, before they are converted into probabilities.
+The model processes those IDs in sequence and produces scores for the next token, called **logits**. These scores represent how likely each possible next token is.
 
-During normal language-model training, the model predicts the next token and compares its prediction with the expected token using **cross-entropy (CE) loss**.
-
-You may also come across **KL divergence (KL loss)**. It measures the difference between two probability distributions. It is useful in some distillation methods where the student learns to match the teacher's probability distribution, rather than simply learning from the teacher's final text.
+During normal language-model training, the model predicts the next token and compares its prediction with the expected token using a method called **cross-entropy (CE) loss**. The weights are then tuned to reduce this loss. 
 
 In my experiments, the teacher provides generated text, so I train the student using CE loss on those generated sequences.
 
-### What uses VRAM during training?
+### Why Does Training Need More GPU VRAM Than Inference?
 
+![Inference vs Training GPU Usage](2-inference-vs-training-vram-usage.png)
 Running a model to generate an answer (**inference**) is much lighter than training it. Training needs extra memory because the model must keep information required to calculate gradients and update its weights.
 
 The main memory consumers include:
@@ -50,7 +51,7 @@ The main memory consumers include:
 
 This is why training can require noticeably more VRAM than inference. On a 4 GB GPU, even a small model can run out of memory if the batch size or sequence length is too large.
 
-💡 **A useful rule:** Before fine-tuning, check whether better prompting or **Retrieval-Augmented Generation (RAG)** can solve the problem. Training makes more sense when you need consistent behavior, a particular coding style, or a model that can run locally.
+---
 
 ## 1. Fine-Tuning: SFT and PEFT (LoRA & QLoRA)
 
@@ -59,9 +60,9 @@ When adapting an existing model to a specific task, I focused on two questions:
 1. What examples should the model learn from?
 2. Which model parameters should we update?
 
-These lead to two important concepts: **Supervised Fine-Tuning (SFT)** and **Parameter-Efficient Fine-Tuning (PEFT)**.
+These lead to two important concepts: **Supervised fine-tuning (SFT)** and **Parameter-Efficient fine-tuning (PEFT)**.
 
-### Supervised Fine-Tuning (SFT)
+### Supervised fine-tuning (SFT)
 
 Think of SFT as learning from an answer key.
 
@@ -74,7 +75,7 @@ During training, the model predicts the response token by token. Its predictions
 
 We often mask the input or prompt tokens by setting their labels to `-100`. This tells the training loss to ignore those positions and focus on learning the expected response.
 
-### Parameter-Efficient Fine-Tuning (PEFT): LoRA and QLoRA
+### Parameter-Efficient fine-tuning (PEFT): LoRA and QLoRA
 
 Full fine-tuning updates all the model's weights. That can require a lot of memory and produce large checkpoints.
 
@@ -93,9 +94,11 @@ Here is a quick comparison:
 | LoRA | Small adapter matrices; base weights stay frozen | Fewer trainable parameters and smaller adapter files |
 | QLoRA | LoRA adapters on a quantized base model | Lower memory use for base weights |
 
+---
+
 ## 2. Knowledge Distillation: Learning from a Teacher Model
 
-Fine-tuning adapts a model using training examples. **Knowledge distillation** takes a different approach: a larger or more capable **teacher** model provides supervision to a smaller **student** model.
+Fine-tuning adapts a model using training examples. **Knowledge distillation** takes a different approach: instead of researchers collecting data from different sources to build a training dataset, a larger or more capable **teacher** model provides supervision for training a smaller **student** model.
 
 Think of it as learning from an experienced developer. Instead of figuring everything out from scratch, you study examples produced by someone with more experience.
 
@@ -111,7 +114,7 @@ My experiments focus on response-based distillation because I use the teacher's 
 
 Within output-based distillation for language generation, two useful approaches are **word-level distillation** and **sequence-level distillation**. They differ in what information the student receives from the teacher.
 
-#### 1. Word-level distillation: Learning from token probabilities
+#### A. Word-level distillation: Learning from token probabilities
 
 At each generation step, the teacher provides a probability distribution over possible next tokens. The student is trained to match that distribution.
 
@@ -125,11 +128,11 @@ For example, given the beginning of a response, the teacher might assign:
 
 The student learns from these probabilities, rather than being told that only one token is correct.
 
-These are called **soft targets** because they preserve information about the teacher's alternative predictions. This approach commonly uses KL divergence or cross-entropy between probability distributions.
+These are called **soft targets** because they preserve information about the teacher's alternative predictions. This approach commonly uses KL divergence loss between probability distributions.
 
-It requires access to the teacher's token-level probabilities or logits.
+But this method requires access to the teacher's token-level probabilities or logits.  
 
-#### 2. Sequence-level distillation: Learning from complete responses
+#### B. Sequence-level distillation: Learning from complete responses
 
 Instead of transferring token probabilities, the teacher generates a complete response for a given prompt. The student then learns to reproduce that response.
 
@@ -144,6 +147,13 @@ The important distinction is that **sequence-level describes the target supplied
 
 This approach is particularly practical when the teacher is accessed through an API and only returns generated text, not logits or token probabilities.
 
+### On-Policy and Off-Policy Distillations
+**Off-policy distillation**  
+Here the student trains on sequences generated by the teacher's responses.  
+  
+**On-policy distillation**  
+Here, the student trains on sequences that it generates itself during training, and the teacher scores each of the student's tokens.  
+  
 For a deeper look at these two approaches, see Kim and Rush's paper, [Sequence-Level Knowledge Distillation](https://aclanthology.org/D/D16/D16-1139/). For a practical discussion of off-policy and on-policy distillation, see the [AWS SageMaker distillation guide](https://docs.aws.amazon.com/sagemaker/latest/dg/customizing-models-distillation.html).
 
 ### How SFT and Sequence-Level Distillation Fit Together
@@ -156,20 +166,22 @@ There is a small but important distinction here:
 
 So, sequence-level distillation is often implemented as SFT on teacher-generated responses.
 
-In my experiments, both the local and remote setups use this approach. They are also **off-policy**: the student trains on responses generated by the teacher, rather than generating its own responses and asking the teacher to score them.
+I used this combination in my experiment. The experiments are also **off-policy**: the student trains on responses generated by the teacher, rather than generating its own responses and asking the teacher to score them.
 
-### Local Teacher vs. Remote API Teacher: Classroom vs. Phone Call
+### Local Teacher vs. Remote API Teacher
 
 Working with a 4 GB GPU made the difference between local and remote teachers very clear.
 
-- **Local distillation (`local_distillation`):** This is like being in a classroom with the teacher. Both the teacher and student run on my machine. I can generate teacher responses locally and use them to train the student. The downside is that both models share my limited GPU resources, so model size and generation length matter.
+- **Local distillation (`local_distillation`):** This is like being in a classroom with the teacher. Both the teacher and student run on one machine. I can generate teacher responses locally and use them to train the student. The downside is that both models share my limited GPU resources, so model size and generation length matter.
 - **Remote distillation (`remote_distillation`):** This is like having the teacher on a phone call. I send prompts to `openai/gpt-oss-20b` through Groq and save its responses in a JSONL file. The remote teacher does not occupy my local GPU. I only receive its generated text, not its internal model information or token logits, so training the student on those responses is a practical choice.
+
+---
+
+![Experiment Setup Choices](3-experiment-setup-choices.png)
 
 ## 3. Walking Through My Code Examples
 
-I organized the experiments into separate scripts instead of putting every line of code in this post. You can find the complete project here:
-
-[Model Distillation on GitHub](https://github.com/shakeelansari63/random_programs/tree/master/Model%20Distillation)
+I organized the experiments into separate scripts instead of putting every line of code in this post. You can find the complete project here: [Model Distillation on GitHub](https://github.com/shakeelansari63/random_programs/tree/master/Model%20Distillation)
 
 ### Step 0: Checking CUDA Availability
 
@@ -184,14 +196,24 @@ if torch.cuda.is_available():
     print(f"Cuda Device Name: {torch.cuda.get_device_name(torch.cuda.current_device())}")
 ```
 
+**Sample Output**
+```bash
+~ $ uv run 1_test_gpu.py 
+CUDA available: True
+Number of GPUs: 1
+Current Cuda Device: 0
+Cuda Device Name: NVIDIA GeForce RTX 3050 Laptop GPU
+```
+
+
 This is a basic environment check. It confirms that PyTorch can detect CUDA, but it does not guarantee that a complete training run will fit into the available VRAM.
 
 ### Local Sequence-Level Distillation (`local_distillation`)
 
 For the local experiment, I used:
 
-- **Teacher:** `Qwen/Qwen2.5-Coder-0.5B-Instruct`
-- **Student:** `HuggingFaceTB/SmolLM-135M-Instruct`
+- **Teacher:** `Qwen/Qwen2.5-Coder-0.5B-Instruct` is a model from Qwen specialized in coding tasks and familiar with several programming languages.
+- **Student:** `HuggingFaceTB/SmolLM-135M-Instruct` is a very small language model with no specialization. It has no specific knowledge of the **Golang** programming language. That's why I chose this model: to see whether it could learn something about Golang from the teacher model. 
 - **Training prompts:** 20 Golang prompts
 - **Test prompt:** The quick-sort question in `test_question`
 
@@ -262,15 +284,24 @@ if step % GRAD_ACCUM_STEPS == 0:
 
 This helps simulate a larger effective batch while keeping the per-step batch small. It does not make the GPU hold four batches in memory at once.
 
+### Output 
+If you run the code examples, you will notice:
+
+- During the baseline run, the small language model has little knowledge of Golang programming. It may return a Python script or C/C++ code instead of Go code. 
+- After fine-tuning, the small model has learned a little about Golang. It may not produce perfectly executable Go code, but it returns something that looks like a Go program. 
+- We can improve the small language model's knowledge further by increasing the number of questions and training iterations. Twenty questions and 15 epochs are not much for a language model with millions of parameters. The more relevant data you provide, the more it can learn. 
+
+---
+
 ## 4. What I Learned from the Experiments
 
 A few practical lessons stood out:
 
 - **Start small and verify early:** Check CUDA and test both models before starting a training run.
 - **Save teacher responses:** Collecting API responses into JSONL means I can reuse the same dataset without repeatedly calling the remote teacher.
-- **Watch your memory budget:** Quantization and LoRA help, but sequence length, batch size, activations, and other training data still affect VRAM usage.
+- **Watch your memory budget:** Quantization and LoRA help, but sequence length, batch size, activations, and other training settings also affect VRAM usage.
 - **Understand what the loss tells you:** A decreasing CE loss means the student is fitting the training targets. It does not automatically mean the student will perform well on new prompts.
-- **Test with fresh prompts:** My experiments use only 20 training prompts and a quick-sort test question. That is enough for a small learning experiment, but not enough to establish general coding ability or reliable generalization.
+- **Test with fresh prompts:** My experiments use only 20 training prompts and a quick-sort test question. That may be fine for a small experiment, but not enough to establish general coding ability or reliable generalization.
 
 ## The Road Ahead
 
@@ -288,8 +319,6 @@ The last point is especially interesting because my current experiments use gene
 ## Wrapping Up
 
 You don't need an enterprise GPU to start learning about fine-tuning and knowledge distillation. A compact student model, a carefully chosen training dataset, and a clear experiment can teach you a lot.
-
-My biggest takeaway is that **the way you collect training targets matters just as much as the way you train the model**. In my case, generating complete responses from a teacher and training a smaller student on them made knowledge distillation approachable with the hardware I already had.
 
 If you're experimenting with small models too, give it a try and see what you can build!
 
