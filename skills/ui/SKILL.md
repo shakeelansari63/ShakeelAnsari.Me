@@ -166,7 +166,7 @@ These files are intentionally static (no API calls):
     lyrics: [G]Dekhu Tujhe Main [Em]Ya [C]Dekhun
     ```
     ````
-    Chord names may be anything (`G`, `Em`, `Am7`, `C#m7`, `G/B`). Consecutive markers (`[C][G]text`) merge into one position. A fence without markers renders as plain lyrics.
+    Chord names may be anything (`G`, `Em`, `Am7`, `C#m7`, `G/B`). Consecutive markers (`[C][G]text`) merge into one position. A fence without markers renders as plain lyrics. Segments carry no injected margin — the lyric text's own whitespace provides spacing — so a marker may split a word (`naz[C]aara`) without showing a gap inside it. A fence with chords but no lyric characters at all (instrumental, e.g. `[G] [Em] [C] [D]`) renders as a single spaced chord row. In a fence that does contain lyrics, a trailing marker such as `Happy Birthday[C]` renders a non-breaking space in the lyric row so the chord stays on the chord row instead of dropping to the second line.
 
 - Images rendered via `LazyImage` (lazy loading + skeleton + fade-in).
 - Tables, blockquotes, and headings use custom styled components.

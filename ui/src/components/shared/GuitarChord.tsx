@@ -23,6 +23,8 @@ export default function GuitarChord({ raw, isLight }: Props) {
   }
 
   const hasChords = parsed.segments.some((segment) => segment.chords.length > 0);
+  const hasLyrics = parsed.segments.some((segment) => segment.text.trim().length > 0);
+  const chords = parsed.segments.flatMap((segment) => segment.chords);
 
   return (
     <figure
@@ -37,7 +39,25 @@ export default function GuitarChord({ raw, isLight }: Props) {
           border: `1px solid ${palette.panelBorder}`,
         }}
       >
-        {hasChords ? (
+        {hasChords && !hasLyrics ? (
+          <div
+            className="flex flex-wrap items-center"
+            style={{ gap: '0.75rem', lineHeight: 1.4 }}
+          >
+            {chords.map((chord, index) => (
+              <span
+                key={`${index}-${chord}`}
+                style={{
+                  fontWeight: 700,
+                  fontSize: '1.08em',
+                  color: palette.lyrics,
+                }}
+              >
+                {chord}
+              </span>
+            ))}
+          </div>
+        ) : hasChords ? (
           <div
             className="flex flex-wrap items-end"
             style={{ lineHeight: 1.5 }}
@@ -46,7 +66,6 @@ export default function GuitarChord({ raw, isLight }: Props) {
               <span
                 key={`${index}-${segment.chords.join('-')}`}
                 className="inline-flex flex-col items-start"
-                style={{ marginRight: '0.35rem' }}
               >
                 <span
                   aria-hidden={segment.chords.length === 0}
@@ -65,9 +84,10 @@ export default function GuitarChord({ raw, isLight }: Props) {
                   style={{
                     color: palette.text,
                     whiteSpace: 'pre-wrap',
+                    minHeight: '1.5em',
                   }}
                 >
-                  {segment.text}
+                  {segment.text || '\u00A0'}
                 </span>
               </span>
             ))}
