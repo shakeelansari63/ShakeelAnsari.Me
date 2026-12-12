@@ -1,10 +1,10 @@
 import { useState, useEffect } from 'react';
-import { Helmet } from 'react-helmet-async';
 import { useParams, useNavigate } from 'react-router-dom';
 import { Card, Button, Skeleton, Space, Typography } from 'antd';
 import { LeftOutlined } from '@ant-design/icons';
 import ToolBar from '../components/shared/ToolBar';
 import PageFooter from '../components/shared/PageFooter';
+import SeoHead from '../components/shared/SeoHead';
 import { fetchSubjectChapters } from '../services/api';
 import type { LearnChapter } from '../models/types';
 import { seo } from '../data/seo';
@@ -29,12 +29,11 @@ export default function SubjectPage() {
 
   return (
     <>
-      <Helmet>
-        <title>{subjectTitle ? `${subjectTitle} — Learn — ${seo.name}` : `Learn — ${seo.name}`}</title>
-        <meta name="description" content={`${subjectTitle} — learning resources by ${seo.name}.`} />
-        <meta property="og:title" content={subjectTitle ? `${subjectTitle} — Learn — ${seo.name}` : `Learn — ${seo.name}`} />
-        <meta property="og:url" content={`https://${seo.domain}/learn/${subjectId}`} />
-      </Helmet>
+      <SeoHead
+        title={subjectTitle ? `${subjectTitle} — Learn — ${seo.name}` : `Learn — ${seo.name}`}
+        description={`${subjectTitle} — learning resources by ${seo.name}.`}
+        type="article"
+      />
       <ToolBar />
       <div className="app-container">
         <div className="mb-6">

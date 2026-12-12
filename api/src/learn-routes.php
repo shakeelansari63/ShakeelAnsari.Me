@@ -101,7 +101,17 @@ return function (App $app, ?PDO $pdo) {
                 );
             }
 
-            $file = LEARN_DIR . "/" . $row["folder"] . "/" . $row["md_file"];
+            $folder = safePathSegment((string) ($row["folder"] ?? ""));
+            $mdFile = safePathSegment((string) ($row["md_file"] ?? ""));
+            if ($folder === null || $mdFile === null) {
+                return jsonResponse(
+                    $response,
+                    ["error" => "Chapter file not found"],
+                    404,
+                );
+            }
+
+            $file = LEARN_DIR . "/" . $folder . "/" . $mdFile;
 
             if (!file_exists($file)) {
                 return jsonResponse(
@@ -139,14 +149,31 @@ return function (App $app, ?PDO $pdo) {
             ]);
             $next = $nextStmt->fetch() ?: null;
 
-            $content = file_get_contents($file);
-            $content = rewriteLearnImageUrls($content, $row["folder"]);
+            $rawContent = file_get_contents($file);
+            $content = rewriteLearnImageUrls($rawContent, $folder);
+
+            $seo = seoDefaults();
+            $canonical =
+                $seo["domain"] .
+                "/learn/" .
+                rawurlencode($subjectId) .
+                "/" .
+                rawurlencode($chapterId);
+            $meta = parseFrontmatter($rawContent);
+            $jsonLd = jsonLdLearningResource($seo, [
+                "title" => $row["title"],
+                "excerpt" => markdownExcerpt(
+                    $meta["content"] ?? $rawContent,
+                ),
+                "canonical" => $canonical,
+            ]);
 
             return jsonResponse($response, [
                 "title" => $row["title"],
                 "content" => $content,
                 "prev" => $prev,
                 "next" => $next,
+                "jsonLd" => $jsonLd,
             ]);
         } catch (PDOException $e) {
             return jsonResponse($response, ["error" => "Database error"], 500);

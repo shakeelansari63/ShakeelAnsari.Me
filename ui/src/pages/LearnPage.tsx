@@ -1,9 +1,9 @@
 import { useState, useEffect } from 'react';
-import { Helmet } from 'react-helmet-async';
 import { useNavigate } from 'react-router-dom';
 import { Card, Skeleton, Row, Col, Typography } from 'antd';
 import ToolBar from '../components/shared/ToolBar';
 import PageFooter from '../components/shared/PageFooter';
+import SeoHead from '../components/shared/SeoHead';
 import { fetchLearnSubjects } from '../services/api';
 import type { LearnSubject } from '../models/types';
 import { seo } from '../data/seo';
@@ -23,13 +23,10 @@ export default function LearnPage() {
 
   return (
     <>
-      <Helmet>
-        <title>{`Learn — ${seo.name}`}</title>
-        <meta name="description" content={`Tutorials and learning resources by ${seo.name}.`} />
-        <meta property="og:title" content={`Learn — ${seo.name}`} />
-        <meta property="og:description" content={`Tutorials and learning resources by ${seo.name}.`} />
-        <meta property="og:url" content={`https://${seo.domain}/learn`} />
-      </Helmet>
+      <SeoHead
+        title={`Learn — ${seo.name}`}
+        description={`Tutorials and learning resources by ${seo.name}.`}
+      />
       <ToolBar />
       <div className="app-container">
         <Title level={2} className="mb-6" style={{ color: 'var(--ant-color-text)' }}>

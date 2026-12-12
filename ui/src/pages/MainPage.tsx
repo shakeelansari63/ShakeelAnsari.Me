@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import { Helmet } from "react-helmet-async";
 import type { GitProfile } from "../models/types";
 import { fetchUserProfile } from "../services/api";
 import { seo } from "../data/seo";
@@ -10,6 +9,7 @@ import WorkSection from "../components/Home/WorkSection";
 import SectionTitle from "../components/Home/SectionTitle";
 import AlsoSeeSection from "../components/Home/AlsoSeeSection";
 import PageFooter from "../components/shared/PageFooter";
+import SeoHead from "../components/shared/SeoHead";
 
 export default function MainPage() {
   const [profile, setProfile] = useState<GitProfile | null>(null);
@@ -18,20 +18,26 @@ export default function MainPage() {
     fetchUserProfile().then(setProfile);
   }, []);
 
+  const personJsonLd: Record<string, unknown> = {
+    "@context": "https://schema.org",
+    "@type": "Person",
+    name: seo.name,
+    url: `https://${seo.domain}/`,
+    jobTitle: seo.title,
+    sameAs: [
+      seo.githubUrl,
+      seo.linkedinUrl,
+      seo.twitterUser ? `https://twitter.com/${seo.twitterUser}` : "",
+    ].filter(Boolean),
+  };
+
   return (
     <>
-      <Helmet>
-        <title>{`${seo.name} — ${seo.title}`}</title>
-        <meta name="description" content={seo.description} />
-        <meta property="og:title" content={`${seo.name} — ${seo.title}`} />
-        <meta property="og:description" content={seo.description} />
-        <meta property="og:url" content={`https://${seo.domain}/`} />
-        <meta property="og:type" content="website" />
-        <meta property="og:image" content={seo.avatarUrl} />
-        <meta name="twitter:card" content="summary_large_image" />
-        <meta name="twitter:title" content={seo.name} />
-        <meta name="twitter:description" content={seo.descriptionShort} />
-      </Helmet>
+      <SeoHead
+        title={`${seo.name} — ${seo.title}`}
+        description={seo.description}
+        jsonLd={personJsonLd}
+      />
       <ToolBar />
       <div className="app-container">
         <Hero profile={profile} />

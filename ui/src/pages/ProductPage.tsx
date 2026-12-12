@@ -1,11 +1,11 @@
 import { useState, useEffect } from 'react';
-import { Helmet } from 'react-helmet-async';
 import { useParams, useNavigate } from 'react-router-dom';
 import { Button, Skeleton } from 'antd';
 import { LeftOutlined } from '@ant-design/icons';
 import ToolBar from '../components/shared/ToolBar';
 import MarkdownRenderer from '../components/shared/MarkdownRenderer';
 import PageFooter from '../components/shared/PageFooter';
+import SeoHead from '../components/shared/SeoHead';
 import { fetchProductContent } from '../services/api';
 import { seo } from '../data/seo';
 
@@ -19,9 +19,13 @@ export default function ProductPage() {
   const [content, setContent] = useState('');
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
+  const [jsonLd, setJsonLd] = useState<Record<string, unknown> | null>(null);
 
   useEffect(() => {
     if (id) {
+      setJsonLd(null);
+      setLoading(true);
+      setNotFound(false);
       fetchProductContent(id).then(data => {
         if (data) {
           setTitle(data.title);
@@ -29,6 +33,7 @@ export default function ProductPage() {
           setImage(data.image);
           setTags(data.tags ?? []);
           setContent(data.content);
+          setJsonLd(data.jsonLd ?? null);
         } else {
           setNotFound(true);
         }
@@ -39,29 +44,17 @@ export default function ProductPage() {
 
   const metaTitle = title ? `${title} — ${seo.name}` : `Product — ${seo.name}`;
   const metaDesc = excerpt || seo.description;
-  const canonical = `https://${seo.domain}/product/${id}`;
-  const ogImage = image
-    ? image.startsWith('http')
-      ? image
-      : `https://${seo.domain}${image}`
-    : seo.avatarUrl;
 
   return (
     <>
-      <Helmet>
-        <title>{metaTitle}</title>
-        <meta name="description" content={metaDesc} />
-        {tags.length > 0 && <meta name="keywords" content={tags.join(', ')} />}
-        <meta property="og:title" content={metaTitle} />
-        <meta property="og:description" content={metaDesc} />
-        <meta property="og:url" content={canonical} />
-        <meta property="og:type" content="product" />
-        <meta property="og:image" content={ogImage} />
-        <meta name="twitter:card" content="summary_large_image" />
-        <meta name="twitter:title" content={metaTitle} />
-        <meta name="twitter:description" content={metaDesc} />
-        <meta name="twitter:image" content={ogImage} />
-      </Helmet>
+      <SeoHead
+        title={metaTitle}
+        description={metaDesc}
+        type="product"
+        image={image}
+        keywords={tags.length > 0 ? tags.join(', ') : undefined}
+        jsonLd={jsonLd}
+      />
       <ToolBar />
       <div className="app-container">
         <div className="mb-6">

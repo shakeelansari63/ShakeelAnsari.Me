@@ -3,6 +3,19 @@
     <head>
         <meta charset="UTF-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+        <!--
+            Hide the server-rendered SEO fallback before first paint. This
+            script runs in <head>; no-JS clients never get `seo-js`, so they
+            still see the fallback content. See ui/public/seo-fallback.js.
+        -->
+        <style>
+            html.seo-js .seo-fallback {
+                display: none;
+            }
+        </style>
+        <script src="/seo-fallback.js"></script>
+
         <meta name="description" content="[{#SEO-DESC#}]" />
         <meta name="robots" content="index, follow" />
 

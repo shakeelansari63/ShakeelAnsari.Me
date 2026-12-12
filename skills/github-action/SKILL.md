@@ -22,6 +22,7 @@ Use `sed` to replace `[{#SEO-*#}]` tokens in source files with environment varia
 - Tokens are defined in the workflow environment for production and can be overridden via GitHub Secrets.
 - **Never replace these tokens in source files during development** — only in CI/CD pipeline.
 - Run this step **before** building UI and API.
+- `.htaccess` uses `[{#SEO-DOMAIN#}]` for the `www` → bare-domain 301. The same placeholder pass fills it, so the host whitelist always matches the deployed domain — keep the token intact.
 
 ### 3. Build UI
 ```yaml
@@ -44,6 +45,7 @@ Use `sed` to replace `[{#SEO-*#}]` tokens in source files with environment varia
 ```
 - PHP 8.2.
 - Composer with `--no-dev` (no dev dependencies on production) and `--optimize-autoloader` for performance.
+- `composer.json` includes `league/commonmark`, used by `api/src/seo-content.php` to server-render the page body for crawlers.
 - Output: `api/vendor/`, `api/src/`, `api/public/`.
 
 ### 5. Generate .env
@@ -59,6 +61,7 @@ Generate `api/.env` from `api/.env.template` by replacing `{#VAR#}` placeholders
 - Source of truth for production env vars is GitHub Secrets.
 - The template includes `SEO_*` vars (name, title, domain, desc, desc_short, github, linkedin, twitter_user, avatar_url). They must be **double-quoted in the template** (`SEO_NAME="{#SEO_NAME#}"`) because their values contain spaces — an unquoted value makes phpdotenv throw `InvalidFileException`, which `safeLoad()` does NOT catch, crashing the whole API.
 - The `grep -oP '{#\K[^#]+(?=#})'` + `sed` loop automatically picks up any new `{#VAR#}` token added to the template, so no workflow change is needed when adding vars.
+- **Escape sed replacement metacharacters.** The loop builds a `sed` replacement from arbitrary values, so `&`, `|`, and `\` must be escaped (`esc=$(printf '%s' "$val" | sed -e 's/[&|\\]/\\&/g')`) before use. Without this, `&` expands to the whole match: `SEO_TITLE="Data, AI & Full-Stack Engineer"` leaked `Data, AI {#SEO_TITLE#} Full-Stack Engineer` into `<title>`, OG/Twitter tags, and JSON-LD. The `Replace SEO placeholders` step already escapes these for the same reason.
 
 ### 6. Assemble Deployable
 Copy all artifacts into a `deploy/` directory:

@@ -19,7 +19,6 @@ $urls = [
     ["loc" => "$appUrl/", "changefreq" => "weekly", "priority" => "1.0"],
     ["loc" => "$appUrl/blog", "changefreq" => "weekly", "priority" => "0.9"],
     ["loc" => "$appUrl/expo", "changefreq" => "monthly", "priority" => "0.8"],
-    ["loc" => "$appUrl/stats", "changefreq" => "weekly", "priority" => "0.8"],
     ["loc" => "$appUrl/learn", "changefreq" => "monthly", "priority" => "0.8"],
 ];
 

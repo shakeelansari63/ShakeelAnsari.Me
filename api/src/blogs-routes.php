@@ -126,6 +126,26 @@ return function (App $app, ?PDO $pdo) {
             return jsonResponse($response, ["error" => "Blog not found"], 404);
         }
 
+        $bannerImage = resolveBlogBanner(
+            $row["id"],
+            $row["banner_image"] ?? "",
+        );
+        $seo = seoDefaults();
+        $seo["title"] = $row["title"] . " — " . $seo["name"];
+        $seo["canonical"] = $seo["domain"] . "/blog/" . rawurlencode($id);
+        $seo["type"] = "article";
+        $jsonLdImage = $bannerImage;
+        if ($jsonLdImage !== "" && strpos($jsonLdImage, "://") === false) {
+            $jsonLdImage = $seo["domain"] . $jsonLdImage;
+        }
+        $jsonLd = jsonLdBlogPosting($seo, [
+            "title" => $row["title"],
+            "excerpt" => $row["excerpt"] ?? "",
+            "date" => $row["date"] ?? "",
+            "image" => $jsonLdImage,
+            "canonical" => $seo["canonical"],
+        ]);
+
         return jsonResponse($response, [
             "id" => $row["id"],
             "title" => $row["title"],
@@ -133,9 +153,10 @@ return function (App $app, ?PDO $pdo) {
             "date" => $row["date"],
             "readTime" => $row["read_time"],
             "tags" => json_decode($row["tags"] ?? "[]", true),
-            "bannerImage" => resolveBlogBanner($row["id"], $row["banner_image"] ?? ""),
+            "bannerImage" => $bannerImage,
             "views" => (int) $row["views"],
             "likes" => (int) $row["likes"],
+            "jsonLd" => $jsonLd,
         ]);
     });
 

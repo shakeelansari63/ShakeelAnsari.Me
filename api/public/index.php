@@ -51,6 +51,7 @@ $app->add(function (Request $request, $handler) {
 });
 
 require __DIR__ . "/../src/helpers.php";
+require_once __DIR__ . "/../src/seo-helpers.php";
 
 $pdo = \App\DB::connect();
 (require __DIR__ . "/../src/blogs-routes.php")($app, $pdo);

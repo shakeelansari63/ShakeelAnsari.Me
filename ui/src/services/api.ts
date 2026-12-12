@@ -4,6 +4,7 @@ import type {
   LearnSubject,
   LearnChapter,
   AnalyticsData,
+  JsonLd,
 } from "../models/types";
 import type {
   GitProfile,
@@ -169,6 +170,7 @@ export interface ChapterContent {
   content: string;
   prev: ChapterLink | null;
   next: ChapterLink | null;
+  jsonLd?: JsonLd;
 }
 
 export async function fetchChapterContent(
@@ -192,6 +194,7 @@ export interface ProductContent {
   image: string;
   tags: string[];
   content: string;
+  jsonLd?: JsonLd;
 }
 
 export async function fetchProductContent(

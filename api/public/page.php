@@ -5,6 +5,7 @@ ini_set("max_execution_time", 60);
 require_once __DIR__ . "/../vendor/autoload.php";
 require_once __DIR__ . "/../src/helpers.php";
 require_once __DIR__ . "/../src/seo-helpers.php";
+require_once __DIR__ . "/../src/seo-content.php";
 
 $dotenv = Dotenv\Dotenv::createMutable(__DIR__ . "/..");
 $dotenv->safeLoad();
@@ -131,16 +132,16 @@ function subjectSeoData(?PDO $pdo, string $id): ?array
                 return null;
             }
             $title = $row["title"];
-            $folder = $row["folder"];
+            $folder = safePathSegment((string) ($row["folder"] ?? ""));
         } catch (PDOException) {
             return null;
         }
     }
 
     if ($folder === null) {
-        foreach (glob(LEARN_DIR . "/*", GLOB_ONLYDIR) as $dir) {
+        foreach (glob(LEARN_DIR . "/*", GLOB_ONLYDIR) ?: [] as $dir) {
             if (strtolower(basename($dir)) === strtolower($id)) {
-                $folder = basename($dir);
+                $folder = safePathSegment(basename($dir));
                 break;
             }
         }
@@ -149,7 +150,7 @@ function subjectSeoData(?PDO $pdo, string $id): ?array
         }
     }
 
-    $files = glob(LEARN_DIR . "/" . $folder . "/*.md");
+    $files = glob(LEARN_DIR . "/" . $folder . "/*.md") ?: [];
     sort($files);
     $excerpt = "";
     if ($files) {
@@ -179,7 +180,12 @@ function chapterSeoData(?PDO $pdo, string $subjectId, string $chapterId): ?array
             $row = $stmt->fetch();
             if ($row) {
                 $title = $row["title"] ?? "";
-                $file = LEARN_DIR . "/" . $row["folder"] . "/" . $row["md_file"];
+                $folder = safePathSegment((string) ($row["folder"] ?? ""));
+                $mdFile = safePathSegment((string) ($row["md_file"] ?? ""));
+                if ($folder !== null && $mdFile !== null) {
+                    $file =
+                        LEARN_DIR . "/" . $folder . "/" . $mdFile;
+                }
             }
         } catch (PDOException) {
         }
@@ -187,9 +193,9 @@ function chapterSeoData(?PDO $pdo, string $subjectId, string $chapterId): ?array
 
     if ($file === null || !file_exists($file)) {
         $folder = null;
-        foreach (glob(LEARN_DIR . "/*", GLOB_ONLYDIR) as $dir) {
+        foreach (glob(LEARN_DIR . "/*", GLOB_ONLYDIR) ?: [] as $dir) {
             if (strtolower(basename($dir)) === strtolower($subjectId)) {
-                $folder = basename($dir);
+                $folder = safePathSegment(basename($dir));
                 break;
             }
         }
@@ -197,7 +203,7 @@ function chapterSeoData(?PDO $pdo, string $subjectId, string $chapterId): ?array
             return null;
         }
         $file = null;
-        foreach (glob(LEARN_DIR . "/" . $folder . "/*.md") as $candidate) {
+        foreach (glob(LEARN_DIR . "/" . $folder . "/*.md") ?: [] as $candidate) {
             if (pathinfo($candidate, PATHINFO_FILENAME) === $chapterId) {
                 $file = $candidate;
                 break;
@@ -251,7 +257,11 @@ switch ($route["type"]) {
         break;
 
     case "blog-list":
-        $seo["title"] = "Blog — " . $seo["name"];
+        $seo["title"] = "Blogs — " . $seo["name"];
+        $seo["description"] =
+            "Read blogs by " .
+            $seo["name"] .
+            " on data engineering, AI, and software development.";
         $seo["canonical"] = $seo["domain"] . "/blog";
         break;
 
@@ -284,6 +294,8 @@ switch ($route["type"]) {
 
     case "expo":
         $seo["title"] = "Expo — " . $seo["name"];
+        $seo["description"] =
+            "Projects and experiments by " . $seo["name"] . ".";
         $seo["canonical"] = $seo["domain"] . "/expo";
         break;
 
@@ -319,6 +331,8 @@ switch ($route["type"]) {
 
     case "learn":
         $seo["title"] = "Learn — " . $seo["name"];
+        $seo["description"] =
+            "Tutorials and learning resources by " . $seo["name"] . ".";
         $seo["canonical"] = $seo["domain"] . "/learn";
         break;
 
@@ -331,7 +345,7 @@ switch ($route["type"]) {
             http_response_code(404);
             break;
         }
-        $seo["title"] = $subject["title"] . " — " . $seo["name"];
+        $seo["title"] = $subject["title"] . " — Learn — " . $seo["name"];
         if ($subject["excerpt"] !== "") {
             $seo["description"] = $subject["excerpt"];
         }
@@ -373,7 +387,9 @@ switch ($route["type"]) {
 
     case "stats":
         $seo["title"] = "Stats — " . $seo["name"];
+        $seo["description"] = "GitHub Stats of " . $seo["name"];
         $seo["canonical"] = $seo["domain"] . "/stats";
+        $seo["robots"] = "noindex, follow";
         break;
 
     case "admin":
@@ -383,8 +399,8 @@ switch ($route["type"]) {
         break;
 
     default:
-        $seo["title"] = "Page Not Found — " . $seo["name"];
-        $seo["description"] = "The page you requested could not be found.";
+        $seo["title"] = "404 — " . $seo["name"];
+        $seo["description"] = "Page not found.";
         $seo["canonical"] = $seo["domain"] . "/";
         $seo["robots"] = "noindex, follow";
         http_response_code(404);
@@ -417,6 +433,33 @@ if (preg_match('/<head\b[^>]*>/i', $template, $m, PREG_OFFSET_CAPTURE)) {
         "\n        " .
         $newHeadInner .
         substr($template, $headEnd);
+}
+
+// Inject server-rendered content so crawlers (and no-JS clients) receive the
+// real page body instead of an empty <div id="root">. React replaces this
+// node when it mounts, so the SPA experience is unchanged.
+$fallbackBody = seoFallbackBody($route, $pdo, $seo);
+if ($fallbackBody !== "") {
+    $replaced = 0;
+    $withBody = preg_replace_callback(
+        '/<div\s+id=["\']root["\'][^>]*>\s*<\/div>/i',
+        fn (): string => '<div id="root">' . $fallbackBody . "</div>",
+        $template,
+        1,
+        $replaced,
+    );
+    if (is_string($withBody)) {
+        $template = $withBody;
+    }
+    if ($replaced === 0) {
+        $template =
+            preg_replace_callback(
+                '/<\/body>/i',
+                fn (): string => $fallbackBody . "</body>",
+                $template,
+                1,
+            ) ?? $template;
+    }
 }
 
 header("Content-Type: text/html; charset=UTF-8");

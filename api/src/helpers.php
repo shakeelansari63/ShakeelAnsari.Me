@@ -433,6 +433,26 @@ function validateId(string $id, string $pattern = '/^[a-zA-Z0-9_@\.\-\/]+$/'): b
     return preg_match($pattern, $id) === 1;
 }
 
+/**
+ * Normalize a DB/content-derived path segment and reject traversal.
+ * Returns null for empty, ".", "..", or anything outside the safe charset.
+ */
+function safePathSegment(string $value): ?string
+{
+    $value = str_replace("\\", "/", trim($value));
+    if ($value === "" || $value === "." || $value === "..") {
+        return null;
+    }
+    // A segment must be a single filename/dirname, never a path.
+    if (str_contains($value, "/")) {
+        return null;
+    }
+    if (!validateId($value, '/^[a-zA-Z0-9_@\.\-]+$/')) {
+        return null;
+    }
+    return $value;
+}
+
 function blogExists(PDO $pdo, string $id): bool
 {
     if (resolveBlogFile($id) !== null) {
