@@ -91,29 +91,41 @@ All API response types are defined here. Key interfaces:
 
 ### SEO / Head Management (`react-helmet-async`)
 - The app uses `react-helmet-async` for per-page `<title>`, meta tags (OG, Twitter, description), and robots directives **during client-side navigation**.
-- **Production initial HTML** is server-rendered per-URL by `api/public/page.php` (root `.htaccess` rewrites non-file GETs to it). Crawlers that don't execute JS receive unique server `<head>` (title, description, canonical, OG/Twitter, JSON-LD) straight from the API content sources. Helmet then hydrates it — keep client and server titles consistent (both `${title} — ${seo.name}`).
+- **Production initial HTML** is server-rendered per-URL by `api/public/page.php` (root `.htaccess` rewrites non-file GETs to it). Crawlers that don't execute JS receive a unique server `<head>` (title, description, canonical, OG/Twitter, JSON-LD) **and a server-rendered `<main class="seo-fallback">` body** from the API content sources. React mounts over that body and Helmet takes over during client navigation — keep client and server titles consistent (both `${title} — ${seo.name}`).
+- The fallback body is built by `api/src/seo-content.php` from the same DB/markdown sources as the API. Any new public route must be reflected in three places: `App.tsx`, `page.php`, and `seoFallbackBody()`.
+- The fallback is hidden pre-paint by `ui/public/seo-fallback.js` + the `html.seo-js .seo-fallback { display: none; }` rule in `ui/index.html`. The script runs in `<head>` before `<body>` is parsed, paints the saved/system theme background, and removes `seo-js` after 6s if React never mounted. No-JS clients never get `seo-js`, so they still see the fallback. Do not hide `.seo-fallback` unconditionally.
+- `main.tsx` must keep `createRoot(...).render(...)`. Do **not** switch to `hydrateRoot` unless real SSR is implemented — the server fallback is semantic HTML, not React's component output, so hydration would fail.
+- **Use `SeoHead`, not raw `<Helmet>`.** Every page renders exactly one `<SeoHead ... />` from `ui/src/components/shared/SeoHead.tsx`. It emits the full tag set (title, description, robots, canonical, OG, Twitter, optional keywords). `seoHead()` in `api/src/seo-helpers.php` emits the same tags with `data-rh="true"`, so `react-helmet-async` adopts/replaces them on mount instead of appending a duplicate set.
+- **JSON-LD comes from the API.** `SeoHead` accepts `jsonLd` and renders `<script type="application/ld+json">` (escaping `<` to `\u003c`). Content pages pass the `jsonLd` field from `fetchBlogPost()`, `fetchProductContent()`, or `fetchChapterContent()`; `MainPage` builds the small `Person` object locally. Do not duplicate the `BlogPosting`/`Product`/`LearningResource` builders in TypeScript — the server is the source of truth.
+- The server JSON-LD script has `data-rh="true"`, so Helmet replaces/removes it during navigation; pages without JSON-LD render no script, which removes the previous route's script.
 - **Setup:** `main.tsx` wraps the app in `<HelmetProvider>`.
 - **Config:** Placeholder values live in `ui/src/data/seo.ts` mirroring the `[{#SEO-*#}]` tokens that CI/CD replaces at build time.
   - Import `seo` from `"../data/seo"` and use `seo.name`, `seo.domain`, etc. — never hardcode these values.
 - **Pattern:**
   ```tsx
-  import { Helmet } from "react-helmet-async";
+  import SeoHead from "../components/shared/SeoHead";
   import { seo } from "../data/seo";
 
-  <Helmet>
-    <title>{`Page — ${seo.name}`}</title>
-    <meta name="description" content="..." />
-    <meta property="og:title" content={`Page — ${seo.name}`} />
-    <meta property="og:url" content={`https://${seo.domain}/page-path`} />
-  </Helmet>
+  <SeoHead
+    title={`Page — ${seo.name}`}
+    description="..."
+  />
   ```
-- For pages with dynamic data (e.g. `BlogReaderPage`), compute meta tags reactively:
+- For pages with dynamic data (e.g. `BlogReaderPage`), compute the values reactively and pass them:
   ```tsx
   const metaTitle = post ? `${post.title} — ${seo.name}` : `Blog — ${seo.name}`;
+
+  <SeoHead
+    title={metaTitle}
+    description={post?.excerpt || seo.description}
+    type="article"
+    image={post?.bannerImage}
+  />
   ```
-- `ProductPage` mirrors the server shell: title/description/image/keywords come from `GET /api/products/{id}/content` (backed by `products/{id}/index.md` frontmatter). Build absolute OG image URLs as `https://${seo.domain}${image}` when the API returns a relative `/api/...` path, and keep the title format `${title} — ${seo.name}` identical to `page.php`.
-- **Do NOT** use `document.title = ...` directly — Helmet handles it.
-- **Do NOT** manually create/append `<meta>` elements — use `<Helmet>` instead.
+- `ProductPage` passes `type="product"`, `image={image}`, and `keywords={tags.join(', ')}`; `SeoHead` makes relative `/api/...` images absolute and matches the server's `og:image`/`twitter:image`. Keep the title format `${title} — ${seo.name}` identical to `page.php`.
+- Pass `robots="noindex, follow"` for `/stats` and `robots="noindex, nofollow"` for `/admin`; `SeoHead` overrides the default `index, follow`.
+- **Do NOT** use `document.title = ...` directly — `SeoHead` handles it.
+- **Do NOT** render `<Helmet>` directly in pages — use `<SeoHead>`; it is the single source of client head tags.
 - The `[{#SEO-*#}]` placeholders in `ui/index.html` remain as the build template for `page.php`; `page.php` overrides the head at runtime from `api/.env` `SEO_*` vars.
 
 ### Static Data Layer (`ui/src/data/`)

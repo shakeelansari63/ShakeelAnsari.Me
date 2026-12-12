@@ -1,5 +1,4 @@
 import { useState, useEffect } from 'react';
-import { Helmet } from 'react-helmet-async';
 import { useParams, useNavigate } from 'react-router-dom';
 import { Button, Skeleton, Spin } from 'antd';
 import { LeftOutlined } from '@ant-design/icons';
@@ -8,6 +7,7 @@ import ArticleHeader from '../components/BlogReader/ArticleHeader';
 import ArticleContent from '../components/BlogReader/ArticleContent';
 import AlsoReadSection from '../components/BlogReader/AlsoReadSection';
 import PageFooter from '../components/shared/PageFooter';
+import SeoHead from '../components/shared/SeoHead';
 import {
   fetchBlogPost,
   fetchBlogContent,
@@ -33,6 +33,10 @@ export default function BlogReaderPage() {
 
   useEffect(() => {
     if (!id) return;
+    setPost(null);
+    setLoading(true);
+    setContent(null);
+    setContentLoading(true);
     fetchBlogPost(id).then(data => {
       setPost(data);
       setLoading(false);
@@ -56,16 +60,13 @@ export default function BlogReaderPage() {
 
   return (
     <>
-      <Helmet>
-        <title>{metaTitle}</title>
-        <meta name="description" content={metaDesc} />
-        <meta property="og:title" content={metaTitle} />
-        <meta property="og:description" content={metaDesc} />
-        <meta property="og:url" content={`https://${seo.domain}/blog/${id}`} />
-        <meta property="og:type" content="article" />
-        <meta name="twitter:title" content={metaTitle} />
-        <meta name="twitter:description" content={metaDesc} />
-      </Helmet>
+      <SeoHead
+        title={metaTitle}
+        description={metaDesc}
+        type="article"
+        image={post?.bannerImage}
+        jsonLd={post?.jsonLd}
+      />
       <ToolBar />
       <div className="app-container">
         <div className="mb-6">

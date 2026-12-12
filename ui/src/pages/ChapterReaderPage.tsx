@@ -1,11 +1,11 @@
 import { useState, useEffect } from 'react';
-import { Helmet } from 'react-helmet-async';
 import { useParams, useNavigate } from 'react-router-dom';
 import { Button, Skeleton } from 'antd';
 import { LeftOutlined } from '@ant-design/icons';
 import ToolBar from '../components/shared/ToolBar';
 import MarkdownRenderer from '../components/shared/MarkdownRenderer';
 import PageFooter from '../components/shared/PageFooter';
+import SeoHead from '../components/shared/SeoHead';
 import ChapterNavigation from '../components/Learn/ChapterNavigation';
 import { fetchChapterContent } from '../services/api';
 import type { ChapterLink } from '../services/api';
@@ -19,24 +19,31 @@ export default function ChapterReaderPage() {
   }>();
   const navigate = useNavigate();
   const [title, setTitle] = useState('');
+  const [chapterTitle, setChapterTitle] = useState('');
   const [content, setContent] = useState('');
   const [prev, setPrev] = useState<ChapterLink | null>(null);
   const [next, setNext] = useState<ChapterLink | null>(null);
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
+  const [jsonLd, setJsonLd] = useState<Record<string, unknown> | null>(null);
 
   useEffect(() => {
     if (subjectId && chapterId) {
       setLoading(true);
       setNotFound(false);
+      setJsonLd(null);
+      setTitle('');
+      setChapterTitle('');
       fetchChapterContent(subjectId, chapterId)
         .then(data => {
           if (data) {
             const subjectTitle = buildSubjectTitle(subjectId);
+            setChapterTitle(data.title);
             setTitle(`${data.title} — ${subjectTitle}`);
             setContent(data.content);
             setPrev(data.prev ?? null);
             setNext(data.next ?? null);
+            setJsonLd(data.jsonLd ?? null);
           } else {
             setNotFound(true);
           }
@@ -45,16 +52,16 @@ export default function ChapterReaderPage() {
     }
   }, [subjectId, chapterId]);
 
-  const metaTitle = title ? `${title} — Learn — ${seo.name}` : `Learn — ${seo.name}`;
+  const metaTitle = chapterTitle ? `${chapterTitle} — ${seo.name}` : `Learn — ${seo.name}`;
 
   return (
     <>
-      <Helmet>
-        <title>{metaTitle}</title>
-        <meta name="description" content={title ? `${title} — ${seo.name}` : seo.description} />
-        <meta property="og:title" content={metaTitle} />
-        <meta property="og:url" content={`https://${seo.domain}/learn/${subjectId}/${chapterId}`} />
-      </Helmet>
+      <SeoHead
+        title={metaTitle}
+        description={chapterTitle ? `${chapterTitle} — ${seo.name}` : seo.description}
+        type="article"
+        jsonLd={jsonLd}
+      />
       <ToolBar />
       <div className="app-container">
         <div className="mb-6">

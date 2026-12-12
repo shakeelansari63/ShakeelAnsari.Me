@@ -1,3 +1,5 @@
+export type JsonLd = Record<string, unknown>;
+
 export interface GitProfile {
   avatar_url: string | null;
   bio: string | null;
@@ -55,6 +57,7 @@ export interface BlogPost {
   bannerImage?: string;
   views: number;
   likes: number;
+  jsonLd?: JsonLd;
 }
 
 export interface ContribSubject {

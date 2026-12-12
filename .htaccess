@@ -5,6 +5,14 @@
 
 RewriteEngine On
 
+# Canonical host: 301 the www variant of the configured domain to the bare
+# domain. Whitelisting via the SEO_DOMAIN placeholder (replaced by CI) avoids
+# trusting an arbitrary `www.*` Host header, which would otherwise be a
+# host-header/open-redirect edge case. Canonical tags and the sitemap use
+# non-www, so serving both hosts duplicates every page.
+RewriteCond %{HTTP_HOST} =www.[{#SEO-DOMAIN#}] [NC]
+RewriteRule ^ https://[{#SEO-DOMAIN#}]%{REQUEST_URI} [R=301,L]
+
 # Let API requests pass through to api/ subdirectory
 RewriteRule ^api/ - [L]
 

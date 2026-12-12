@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { Helmet } from 'react-helmet-async';
 import { Input, Button, Card, message } from 'antd';
 import { LockOutlined, UserOutlined, LogoutOutlined, SyncOutlined } from '@ant-design/icons';
 import ToolBar from '../components/shared/ToolBar';
+import SeoHead from '../components/shared/SeoHead';
 import AnalyticsDashboard from '../components/Admin/AnalyticsDashboard';
 import { seo } from '../data/seo';
 import { settings } from '../data/settings';
@@ -100,10 +100,7 @@ export default function AdminPage() {
   if (token) {
     return (
       <>
-        <Helmet>
-          <title>{`Admin — ${seo.name}`}</title>
-          <meta name="robots" content="noindex, nofollow" />
-        </Helmet>
+        <SeoHead title={`Admin — ${seo.name}`} robots="noindex, nofollow" />
         <ToolBar />
         <div className="app-container">
           <div className="flex items-center justify-between mt-4 mb-6">
@@ -146,10 +143,7 @@ export default function AdminPage() {
 
   return (
     <>
-      <Helmet>
-        <title>{`Admin — ${seo.name}`}</title>
-        <meta name="robots" content="noindex, nofollow" />
-      </Helmet>
+      <SeoHead title={`Admin — ${seo.name}`} robots="noindex, nofollow" />
       <ToolBar />
       <div className="app-container">
         <div className="flex justify-center mt-12">

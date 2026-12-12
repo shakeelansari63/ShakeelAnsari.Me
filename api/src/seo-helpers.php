@@ -116,31 +116,32 @@ function seoHead(array $seo): string
 
     $title = $escape($seo["title"]);
     $description = $escape($seo["description"]);
-    $short = $escape($seo["shortDescription"]);
     $canonical = $escape($seo["canonical"]);
-    $name = $escape($seo["name"]);
     $avatar = $escape($seo["avatar"]);
     $robots = $escape($seo["robots"]);
 
+    // `data-rh="true"` lets react-helmet-async adopt these server tags instead
+    // of appending duplicates. Keep this tag set in sync with
+    // ui/src/components/shared/SeoHead.tsx.
     $tags = [
-        '<meta name="description" content="' . $description . '" />',
-        '<meta name="robots" content="' . $robots . '" />',
-        '<link rel="canonical" href="' . $canonical . '" />',
-        "<title>{$title}</title>",
-        '<meta property="og:title" content="' . $title . '" />',
-        '<meta property="og:description" content="' . $description . '" />',
-        '<meta property="og:url" content="' . $canonical . '" />',
-        '<meta property="og:type" content="' . $escape($seo["type"]) . '" />',
-        '<meta property="og:image" content="' . $avatar . '" />',
-        '<meta name="twitter:card" content="summary_large_image" />',
-        '<meta name="twitter:title" content="' . $name . '" />',
-        '<meta name="twitter:description" content="' . $short . '" />',
-        '<meta name="twitter:image" content="' . $avatar . '" />',
+        '<meta data-rh="true" name="description" content="' . $description . '" />',
+        '<meta data-rh="true" name="robots" content="' . $robots . '" />',
+        '<link data-rh="true" rel="canonical" href="' . $canonical . '" />',
+        '<title data-rh="true">' . $title . '</title>',
+        '<meta data-rh="true" property="og:title" content="' . $title . '" />',
+        '<meta data-rh="true" property="og:description" content="' . $description . '" />',
+        '<meta data-rh="true" property="og:url" content="' . $canonical . '" />',
+        '<meta data-rh="true" property="og:type" content="' . $escape($seo["type"]) . '" />',
+        '<meta data-rh="true" property="og:image" content="' . $avatar . '" />',
+        '<meta data-rh="true" name="twitter:card" content="summary_large_image" />',
+        '<meta data-rh="true" name="twitter:title" content="' . $title . '" />',
+        '<meta data-rh="true" name="twitter:description" content="' . $description . '" />',
+        '<meta data-rh="true" name="twitter:image" content="' . $avatar . '" />',
     ];
 
     if (!empty($seo["keywords"])) {
         $tags[] =
-            '<meta name="keywords" content="' .
+            '<meta data-rh="true" name="keywords" content="' .
             $escape($seo["keywords"]) .
             '" />';
     }
@@ -150,7 +151,7 @@ function seoHead(array $seo): string
             $seo["jsonLd"],
             JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG,
         );
-        $tags[] = '<script type="application/ld+json">' . $json . "</script>";
+        $tags[] = '<script data-rh="true" type="application/ld+json">' . $json . "</script>";
     }
 
     return implode("\n        ", $tags);

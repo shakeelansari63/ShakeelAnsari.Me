@@ -26,12 +26,27 @@ return function (App $app) {
             $meta["content"],
         );
 
+        $seo = seoDefaults();
+        $canonical = $seo["domain"] . "/product/" . rawurlencode($id);
+        $jsonLdImage = $meta["image"];
+        if ($jsonLdImage !== "" && strpos($jsonLdImage, "://") === false) {
+            $jsonLdImage = $seo["domain"] . $jsonLdImage;
+        }
+        $jsonLd = jsonLdProduct($seo, [
+            "title" => $meta["title"],
+            "excerpt" => $meta["description"],
+            "image" => $jsonLdImage,
+            "tags" => $meta["tags"],
+            "canonical" => $canonical,
+        ]);
+
         return jsonResponse($response, [
             "title" => $meta["title"],
             "excerpt" => $meta["description"],
             "image" => $meta["image"],
             "tags" => $meta["tags"],
             "content" => $content,
+            "jsonLd" => $jsonLd,
         ]);
     });
 

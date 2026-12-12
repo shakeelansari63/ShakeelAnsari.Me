@@ -1,8 +1,8 @@
 import { useState, useEffect } from 'react';
-import { Helmet } from 'react-helmet-async';
 import { Pagination } from 'antd';
 import ToolBar from '../components/shared/ToolBar';
 import PageFooter from '../components/shared/PageFooter';
+import SeoHead from '../components/shared/SeoHead';
 import BlogCard from '../components/Blog/BlogCard';
 import SkeletonCard from '../components/Blog/SkeletonCard';
 import { fetchBlogPosts } from '../services/api';
@@ -27,13 +27,10 @@ export default function BlogPage() {
 
   return (
     <>
-      <Helmet>
-        <title>{`Blogs — ${seo.name}`}</title>
-        <meta name="description" content={`Read blogs by ${seo.name} on data engineering, AI, and software development.`} />
-        <meta property="og:title" content={`Blogs — ${seo.name}`} />
-        <meta property="og:description" content={`Read blogs by ${seo.name} on data engineering, AI, and software development.`} />
-        <meta property="og:url" content={`https://${seo.domain}/blog`} />
-      </Helmet>
+      <SeoHead
+        title={`Blogs — ${seo.name}`}
+        description={`Read blogs by ${seo.name} on data engineering, AI, and software development.`}
+      />
       <ToolBar />
       <div className="app-container">
         <h1 className="text-3xl font-bold mb-6" style={{ color: 'var(--ant-color-text)' }}>Blogs</h1>
