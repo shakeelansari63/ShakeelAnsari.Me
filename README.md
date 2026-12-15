@@ -1,42 +1,54 @@
 # shakeelansari.me
 
-Personal portfolio website for [shakeelansari.me](https://shakeelansari.me) — a full-stack app with a React frontend, PHP Slim Framework API backend, and MySQL database.
+Personal portfolio website for [shakeelansari.me](https://shakeelansari.me) — a single Next.js full-stack app with server-rendered pages, API route handlers, markdown content, and an optional MySQL database.
 
 ## Tech Stack
 
-| Layer    | Technology                                      |
-|----------|-------------------------------------------------|
-| Frontend | React 18, TypeScript, Vite, Ant Design (AntD) v5, Tailwind CSS v3 |
-| Backend  | PHP 8.1+, Slim Framework 4, PDO, JWT Auth       |
-| Database | MySQL                                           |
-| Deploy   | GitHub Actions → FTP                            |
+| Layer    | Technology                                                     |
+|----------|----------------------------------------------------------------|
+| App      | Next.js 15 (App Router, React 19), TypeScript                   |
+| UI       | Ant Design (AntD) v5, Tailwind CSS v3, Recharts, Mermaid        |
+| Data     | Markdown files (`blogs/`, `products/`, `tutorial/`) + MySQL (optional) |
+| Auth     | JWT (HS256 via `jose`), file-based rate limiting                 |
+| Deploy   | Hostinger Node.js app (`next`), GitHub Actions for build checks |
 
 ## Project Structure
 
 ```
-├── ui/          – React frontend (Vite)
-│   ├── src/
-│   │   ├── components/   – React components (Home, Blog, BlogReader, Expo, Admin/analytics, shared)
-│   │   ├── pages/        – Page-level components (incl. Stats, Admin, NotFound)
-│   │   ├── context/      – ThemeContext (persisted dark/light mode)
-│   │   ├── services/     – API client, data, stats
-│   │   └── models/       – TypeScript interfaces
-│   ├── tailwind.config.js – Tailwind v3 (Preflight disabled; AntD ships its own reset)
-│   ├── postcss.config.js – PostCSS/Autoprefixer
-│   └── index.html        – Vite entry; in production the <head> is server-rendered per-URL by api/public/page.php
-├── api/         – PHP API backend (Slim Framework)
-│   ├── public/           – Entry points (index.php API, page.php per-URL SEO shell, sitemap.php)
-│   ├── src/              – Routes (blogs, admin), helpers, DB, seo-helpers
-│   └── db/               – Database schema (schema.sql)
-├── blogs/       – Blog posts, one folder per post (`{id}/blog.md` + co-located images)
-├── products/    – Markdown product pages (detailed write-ups)
-├── prompts/     – Reusable AI system prompts (e.g. blog writer)
-├── tutorial/    – Multi-subject tutorial content (Python, Golang, Scala, etc.)
-├── test-prod.dockerfile – Multi-stage Podman image for the local production test
-├── Taskfile.yaml       – go-task tasks for setup, dev servers, and the local production test
-├── .dockerignore        – Keeps the test image build context lean
-└── .github/     – CI/CD workflow
+webapp/                     – the Next.js app (UI + API in one codebase)
+├── src/
+│   ├── app/                – App Router: pages, layouts, metadata, sitemap, robots
+│   │   ├── api/            – Route handlers (blogs, learn, products, admin, github)
+│   │   ├── blog/           – /blog and /blog/[id]
+│   │   ├── learn/          – /learn, /learn/[subjectId], /learn/[subjectId]/[chapterId]
+│   │   ├── product/[id]/   – Product detail pages
+│   │   ├── expo/, stats/, admin/
+│   │   ├── layout.tsx      – Root metadata, fonts, providers
+│   │   └── globals.css
+│   ├── components/         – React components (Home, Blog, BlogReader, Expo, Admin, shared)
+│   ├── views/              – Client-side page bodies rendered with server data
+│   ├── context/            – Theme store (next-themes, dark/light persisted)
+│   ├── services/           – Browser API client
+│   ├── models/             – TypeScript interfaces
+│   ├── lib/                – Server-only code: content parsing, DB, sync, SEO, auth
+│   ├── data/               – Static profile/skills/work/expo data and SEO defaults
+│   └── middleware.ts       – Canonical-host redirect + CSP nonce
+├── scripts/sync-content.mjs – Mirrors root content dirs into webapp/content/
+├── db/schema.sql           – MySQL schema
+├── public/                 – Static assets (favicon)
+├── .env.example            – Environment template
+├── next.config.ts          – Next config (security headers, standalone opt-in)
+└── package.json
+
+blogs/                      – Blog posts, one folder per post (`{id}/blog.md` + images)
+products/                   – Product pages (`{id}/index.md` + images)
+tutorial/                   – Tutorial content (`001-Python/ch*.md`, images, default thumbnail)
+test-prod.dockerfile        – Multi-stage Podman image for the local production test
+Taskfile.yaml               – go-task tasks (dev, build, typecheck, production test)
+.github/workflows/deploy.yml – Build/verify pipeline + Hostinger deploy trigger
 ```
+
+Markdown content stays at the repository root (that is where it is authored). `webapp/scripts/sync-content.mjs` copies it into `webapp/content/` before `dev`/`build`, so Hostinger builds with `webapp` as the root directory still have the content.
 
 ---
 
@@ -44,106 +56,82 @@ Personal portfolio website for [shakeelansari.me](https://shakeelansari.me) — 
 
 ### Prerequisites
 
-- Node.js 24+
-- PHP 8.1+ (CI uses PHP 8.2; local prod test uses `php:8.2-apache`)
-- Composer
+- Node.js 20+ (CI/Hostinger use Node 22)
 - [Task](https://taskfile.dev/) (go-task)
-- MySQL server (optional for full features; API works without DB)
-- Podman (optional — for the `task test-prod` local production test)
+- MySQL server (optional; the app works in degraded, file-only mode)
+- Podman (optional — for `task test-prod`)
 
 ### 1. Setup
 
 ```bash
-# Install all dependencies
-task setup
+task setup          # npm install in webapp/
 ```
-
-Run `task --list` to see all available tasks.
 
 Or manually:
 
 ```bash
-cd ui && npm install
-cd api && composer install
+cd webapp && npm install
 ```
 
 ### 2. Configure Environment
 
 ```bash
-cp api/.env.template api/.env
+cp webapp/.env.example webapp/.env
 ```
 
-Edit `api/.env` and fill in your values:
+Edit `webapp/.env`:
 
-| Variable         | Description                     |
-|------------------|---------------------------------|
-| `APP_ENV`        | `development` or `production`   |
-| `APP_URL`        | Frontend URL (e.g. `http://localhost:3000`) |
-| `ADMIN_USERNAME` | Admin panel login username      |
-| `ADMIN_PASSWORD` | Admin panel login password      |
-| `JWT_SECRET`     | Secret key for JWT tokens       |
-| `DB_HOST`        | MySQL host (leave empty to skip DB) |
-| `DB_PORT`        | MySQL port (default `3306`)     |
-| `DB_NAME`        | MySQL database name             |
-| `DB_USER`        | MySQL user                      |
-| `DB_PASS`        | MySQL password                  |
-| `SEO_NAME`       | Full name (page titles, JSON-LD) |
-| `SEO_TITLE`      | Job title / tagline             |
-| `SEO_DOMAIN`     | Domain without protocol (e.g. `shakeelansari.me`) |
-| `SEO_DESC`       | Long meta description           |
-| `SEO_DESC_SHORT` | Short Twitter description       |
-| `SEO_GITHUB_URL` | Full GitHub profile URL         |
-| `SEO_LINKEDIN_URL` | Full LinkedIn profile URL     |
-| `SEO_TWITTER_USER` | Twitter/X username            |
-| `SEO_AVATAR_URL` | Avatar image URL (OG image)     |
+| Variable           | Description                                                    |
+|--------------------|----------------------------------------------------------------|
+| `APP_ENV`          | `development` or `production`                                 |
+| `APP_URL`          | Site URL (e.g. `http://localhost:3000`)                       |
+| `ADMIN_USERNAME`   | Admin panel login username                                    |
+| `ADMIN_PASSWORD`   | Admin panel login password                                    |
+| `JWT_SECRET`       | Secret key for JWT tokens (minimum 16 characters)             |
+| `DB_HOST`          | MySQL host (leave empty to skip DB / run degraded)            |
+| `DB_PORT`          | MySQL port (default `3306`)                                   |
+| `DB_NAME`          | MySQL database name                                           |
+| `DB_USER`          | MySQL user                                                    |
+| `DB_PASS`          | MySQL password                                                |
+| `SEO_NAME`         | Full name (page titles, JSON-LD)                              |
+| `SEO_TITLE`        | Job title / tagline                                           |
+| `SEO_DOMAIN`       | Domain without protocol (e.g. `shakeelansari.me`)             |
+| `SEO_DESC`         | Long meta description                                         |
+| `SEO_DESC_SHORT`   | Short description                                             |
+| `SEO_GITHUB_URL`   | Full GitHub profile URL                                       |
+| `SEO_LINKEDIN_URL` | Full LinkedIn profile URL                                     |
+| `SEO_TWITTER_USER` | Twitter/X username                                            |
+| `SEO_AVATAR_URL`   | Avatar image URL (OG image)                                   |
+| `TRUSTED_PROXIES`  | Comma-separated proxy IPs allowed to supply `X-Forwarded-For` (optional) |
 
-> Values containing spaces are double-quoted in the template (`SEO_NAME="{#SEO_NAME#}"`) — keep the quotes, otherwise phpdotenv will refuse to parse the file and the API won't boot.
+All values are optional. When a `SEO_*` value is unset, the app falls back to the `[{#SEO-...#}]` placeholder tokens in `webapp/src/data/seo.ts` (CI substitutes those for the old deployment; keeping them means the source stays domain-agnostic).
 
 ### 3. Database Setup (Optional)
 
-If using MySQL, create the database and run the schema:
-
 ```bash
-mysql -u root -p your_database_name < api/db/schema.sql
+mysql -u root -p your_database_name < webapp/db/schema.sql
 ```
 
-This creates six tables:
-- **`blog`** — Blog posts synced from markdown files
-- **`blog_views`** — View tracking (dedup by IP + 8-hour window)
-- **`blog_likes`** — Like tracking (dedup by IP)
-- **`learn_subjects`** — Tutorial subjects (e.g. Python, Golang, Scala)
-- **`learn_chapters`** — Individual tutorial chapters per subject
-- **`ip_location`** — Cached IP geolocation (country/city) for analytics
+Creates six tables: `blog`, `blog_views`, `blog_likes`, `learn_subjects`, `learn_chapters`, `ip_location`.
 
-Without a database, the API runs in degraded mode (blogs list/content still work via markdown files, but views/likes and learn/tutorial features are unavailable).
+Without a database the app runs in degraded mode: pages render from markdown files, and DB-only actions (views, likes, admin sync, analytics) answer `503 {"error":"Database not available"}`.
 
-### 4. Start Development Servers
-
-Start both frontend and backend together:
+### 4. Start Development Server
 
 ```bash
-task start
+task start          # next dev on http://localhost:3000
 ```
 
-Or separately:
-
-```bash
-task ui     # React dev server on http://localhost:3000
-task api    # PHP server on http://localhost:8080
-```
-
-The UI proxies `/api/*` requests to the PHP server automatically (configured in `ui/vite.config.js`).
-
-Open [http://localhost:3000](http://localhost:3000) in your browser.
+`task start` syncs content and starts one Next.js process that serves both pages and `/api/*`.
 
 ### 5. Sync Blog Posts & Tutorials
 
-After setting up the database, sync markdown files:
+With a database configured:
 
 1. Visit `http://localhost:3000/admin`
-2. Log in with the credentials from `api/.env`
-3. Click **Sync Blogs** to ingest/update blog posts from `blogs/`
-4. Click **Sync Learn** to ingest/update tutorial subjects and chapters from `tutorial/`
+2. Log in with `ADMIN_USERNAME` / `ADMIN_PASSWORD`
+3. Click **Sync Blogs** to ingest/update posts from `blogs/`
+4. Click **Sync Learning** to ingest/update subjects/chapters from `tutorial/`
 
 ### Adding a blog post
 
@@ -152,115 +140,82 @@ Create one folder per post — the folder name is the post ID:
 ```
 blogs/my-new-post/
 ├── blog.md          # frontmatter (title, excerpt, date, bannerImage, readTime, tags) + content
-├── banner.png       # banner image (reference by filename in `bannerImage:`)
+├── banner.png       # banner image (referenced by filename in `bannerImage:`)
 └── diagram.png      # content images, referenced by bare filename: ![alt](diagram.png)
 ```
 
-The content API rewrites bare image names to `/api/blogs/{id}/images/{name}`, so the UI needs no path handling. Re-run **Sync Blogs** after adding/editing.
+Bare image names are rewritten to `/api/blogs/{id}/images/{name}` at render time. Re-run **Sync Blogs** after adding/editing when using the database.
 
 ### 6. Local Production Test (`task test-prod`)
 
-`task test-prod` builds and serves a production-parity environment locally with **Podman** — nothing is compiled or assembled on your host.
-
 ```bash
-task test-prod            # build image (cached) + run on http://localhost:8081
+task test-prod            # build image + run standalone server on http://localhost:8081
 task test-prod PORT=9000  # different port
 ```
 
-How it works:
-1. `test-prod.dockerfile` is a **multi-stage** image: `node:20` builds the UI (`npm ci` + `npm run build`), `composer:2` installs API dependencies, and a final `php:8.2-apache` stage (with `pdo_mysql`, `mbstring`, mod_rewrite) assembles the document root exactly like the production deploy.
-2. Apache inside the container processes the **same `.htaccess` chain** as production, so `api/public/page.php` serves the per-URL SEO `<head>` and `/api/*` is handled by Slim.
-3. Your real `api/.env` is **mounted read-only at runtime** (not baked into the image), so DB/SEO value changes don't require a rebuild.
-
-Requires [Podman](https://podman.io/) and an `api/.env` file (copy from `api/.env.template`). Stop with Ctrl-C; the container is removed automatically.
+1. `test-prod.dockerfile` is a multi-stage image: dependencies (`npm ci`), build (`npm run build`, which syncs the root markdown content and sets `BUILD_STANDALONE=1`), and a runtime stage that starts Next.js's standalone `server.js` as an unprivileged user.
+2. Environment variables are passed at runtime with `--env-file webapp/.env` (never baked into the image). For MySQL running on the host, use `DB_HOST=host.containers.internal`.
+3. Requires [Podman](https://podman.io/) and `webapp/.env` (copy from `webapp/.env.example`).
 
 ### Defensive Timeouts
 
-The app includes two layers of timeout protection:
-
-- **PHP `max_execution_time = 60`** — set in `api/public/index.php:3`, `api/public/sitemap.php:3`, and `api/public/page.php:3`. Self-terminates any script that hangs for 60 seconds of CPU time.
-- **MySQL query timeout** — `SET SESSION max_execution_time = 30000` (30 seconds) executed after every DB connection in `api/src/DB.php:26-29`. Kills SELECT queries that exceed 30 seconds (MySQL 8.0+).
+- **MySQL query timeout** — `SET SESSION max_execution_time = 30000` (30 seconds) is executed on every connection in `webapp/src/lib/db.ts`.
+- **Upstream fetch timeouts** — geolocation lookups and GitHub contribution fetches use explicit `AbortSignal.timeout()` caps.
 
 ---
 
-## Deployment
+## Deployment (Hostinger Node.js)
 
-### Manual Deploy to PHP Server with MySQL
+Hostinger runs the site as a Next.js app (`app_type: next`): it installs dependencies, runs `npm run build`, applies `output: "standalone"` itself, and starts the bundled server. No PHP, Apache rewrite rules, or FTP uploads are involved.
 
-1. **Build the frontend:**
+### hPanel settings
 
-```bash
-cd ui && npm run build
-```
+| Field            | Value                       |
+|------------------|-----------------------------|
+| Application type | `next`                      |
+| Root directory   | `webapp`                    |
+| Build command    | `build` (`npm run build`)   |
+| Output directory | `.next`                     |
+| Node.js version  | 22 (20+ supported; see `engines`) |
+| Package manager  | npm (uses `webapp/package-lock.json`) |
 
-2. **Upload to your server** with this structure:
+Connect the GitHub repository to the Hostinger site once (hPanel → Websites → Add Website → Git repository) and pushes to `main` deploy automatically (Hostinger's push-to-deploy webhook).
 
-```
-public_html/
-├── index.html             # from ui/dist/
-├── assets/                # from ui/dist/assets/
-├── api/
-│   ├── public/            # from api/public/ (index.php, page.php, sitemap.php)
-│   ├── src/               # from api/src/
-│   ├── vendor/            # from api/vendor/
-│   ├── .htaccess          # from api/.htaccess
-│   └── .env               # production environment file
-├── blogs/                 # from blogs/
-│   └── {post-id}/
-│       ├── blog.md
-│       └── *.png|*.webp    # co-located images incl. banner
-├── tutorial/              # from tutorial/ (optional — for Learn platform)
-├── products/              # from products/ (optional — for product detail pages)
-└── .htaccess              # from root .htaccess
-```
+### Environment variables on Hostinger
 
-3. **Set up the database** on your MySQL server:
+Set the same keys from `webapp/.env.example` under **hPanel → Websites → \<site\> → Environment variables**. Values are injected into both the build and runtime; SEO values (`SEO_*`, `APP_URL`) are read per request so changing them does not require code changes.
 
-```bash
-mysql -u your_user -p your_database < api/db/schema.sql
-```
+### Database on Hostinger
 
-4. **Configure `api/.env`** on the server with your production values (DB credentials, admin login, JWT secret, `APP_ENV=production`).
+Create a MySQL database in hPanel and import `webapp/db/schema.sql`, then set `DB_HOST`, `DB_NAME`, `DB_USER`, `DB_PASS`, `ADMIN_USERNAME`, `ADMIN_PASSWORD`, `JWT_SECRET`.
 
-5. **Set up Apache rewrite** — the root `.htaccess` routes API calls to `api/` and all non-file routes to `api/public/page.php`, which renders a per-URL HTML shell (unique title, description, canonical, OG/Twitter, JSON-LD) around the same built React bundle. Ensure `mod_rewrite` and `AllowOverride` are enabled.
+### GitHub Actions
 
-6. **Sync blog posts** by visiting `https://yoursite.com/admin`.
+`.github/workflows/deploy.yml` runs on push to `main`:
 
-### Automated Deploy via GitHub Actions
+1. **Build & verify** — `npm ci`, `npm run typecheck`, `npm run build` in `webapp/`.
+2. **Deploy** — optionally triggers a Hostinger build of the pushed commit via the Hostinger CLI (`hostinger up --source git --domain <domain>`). This step runs only when the `HOSTINGER_API_TOKEN` secret is set; otherwise Hostinger's own push-to-deploy webhook performs the same build.
 
-On push to `main`, the CI/CD pipeline at `.github/workflows/deploy.yml` builds both projects and deploys via FTP.
+| Secret / Variable       | Description                                          |
+|-------------------------|------------------------------------------------------|
+| `HOSTINGER_API_TOKEN`   | (optional) Hostinger API token for triggering builds |
+| `DEPLOY_DOMAIN` (variable) | Site domain, defaults to `shakeelansari.me`        |
 
-### Required GitHub Secrets
-
-Create a **production** environment in your repo settings with:
-
-| Secret             | Description                          |
-|--------------------|--------------------------------------|
-| `DEPLOY_HOST`      | FTP server hostname                  |
-| `DEPLOY_USER`      | FTP username                         |
-| `DEPLOY_PASSWORD`  | FTP password                         |
-| `DEPLOY_PATH`      | Remote path (e.g. `/public_html`)    |
-| `ADMIN_USERNAME`   | Admin panel login username           |
-| `ADMIN_PASSWORD`   | Admin panel login password           |
-| `JWT_SECRET`       | Secret key for JWT tokens            |
-| `DB_HOST`          | MySQL host                           |
-| `DB_NAME`          | MySQL database name                  |
-| `DB_USER`          | MySQL user                           |
-| `DB_PASS`          | MySQL password                       |
+Database/admin secrets live in Hostinger's environment variables, not in GitHub Actions, because the production build and runtime happen there.
 
 ---
 
 ## Features
 
-- **Homepage** — GitHub profile card (avatar, bio), contribution heatmap calendar, stats cards (repos, stars, followers, total contributions), language breakdown, streak stats, project listing, work experience timeline
-- **Stats page (`/stats`)** — Standalone GitHub stats view (stats cards, languages, streaks, activity graph, projects)
-- **Blog** — Markdown-based blog with pagination, syntax-highlighted code blocks (`react-syntax-highlighter`), Mermaid diagram rendering, view tracking (IP-deduped per 8-hour window), interactive like/unlike toggle, share support via Web Share API, tag-based "Also read" related posts (`/api/blogs/{id}/related`)
-- **Learn/Tutorials** — Multi-subject tutorial platform with chapters, subject thumbnails, markdown content rendering with Mermaid diagram support. Subjects auto-synced from `tutorial/` directory
-- **Expo** — Portfolio/project showcase with App and Code buttons (optional URLs, hidden when not provided). Detailed product pages via markdown in `products/` directory
-- **Admin** — JWT-authenticated password-protected panel with file-based rate limiting (5 attempts per 15 minutes per IP), one-click blog sync from markdown files (upserts + marks deleted files), one-click learn/tutorial sync from `tutorial/` directory (subjects + chapters), analytics dashboard (Recharts daily views/likes charts, country breakdown, top blogs, summary cards; per-blog filter via `POST /api/admin/analytics`)
-- **UI/UX** — Ant Design components + Tailwind utilities, persisted dark/light theme via `ThemeContext`/`ThemeWrapper` (follows `prefers-color-scheme`, saved to `localStorage`), scroll-shrink toolbar animation, lazy image loading with skeleton placeholders, skeleton loading cards, responsive mobile sidebar navigation (Drawer), custom 404 page
-- **Performance** — Code-splitting via `React.lazy()` + `Suspense` (each page loads as its own chunk), vendor-split chunks (`vendor-antd` incl. `@ant-design/icons` kept as one chunk to avoid a load-time cycle, `vendor-react`, `vendor-highlight`, `vendor-charts`), lazy-loaded mobile sidebar, below-fold chunking, gzip compression
-- **SEO** — Per-URL server-rendered `<head>` via `api/public/page.php`: unique title, description, canonical URL, Open Graph/Twitter cards, and JSON-LD (`Person`, `BlogPosting`, `LearningResource`, `Product`) served even to crawlers that don't execute JavaScript. Dynamic XML sitemap (auto-includes blog entries, learn subjects/chapters, products), `noindex` on the admin panel and 404 pages
+- **Homepage** — GitHub profile card, contribution heatmap, language breakdown, streak/stat cards, project listing, work experience timeline
+- **Stats page (`/stats`)** — Standalone GitHub stats view
+- **Blog** — Markdown blog with pagination, syntax highlighting, Mermaid diagrams, view tracking (IP-deduped per 8-hour window), like toggle, Web Share API, tag-based related posts
+- **Learn/Tutorials** — Multi-subject tutorial platform with chapters and thumbnails
+- **Expo** — Project showcase with product detail pages from `products/`
+- **Admin** — JWT-authenticated panel with rate limiting (5 attempts / 15 min / IP), blog and learn sync, analytics dashboard (views/likes by date/country, top blogs)
+- **UI/UX** — Ant Design + Tailwind, persisted dark/light theme (`next-themes`), scroll-shrink toolbar, lazy image loading, responsive navigation, custom 404 page
+- **SEO** — Next.js Metadata API with per-page `generateMetadata` (title, description, canonical, Open Graph/Twitter) and JSON-LD (`Person`, `BlogPosting`, `LearningResource`, `Product`), rendered on the server in the initial HTML; dynamic `/sitemap.xml` and `/robots.txt`; `noindex` on admin/404; nonce-based CSP and security headers via `middleware.ts`/`next.config.ts`
+- **Content without a database** — pages fall back to markdown files; MySQL-only features degrade with `503`
 
 ## API Endpoints
 
@@ -272,28 +227,28 @@ Create a **production** environment in your repo settings with:
 | GET    | `/api/blogs/{id}/stats`           | Views, likes, liked status               |
 | POST   | `/api/blogs/{id}/view`            | Record a view                            |
 | POST   | `/api/blogs/{id}/like`            | Toggle like                              |
-| GET    | `/api/blogs/{id}/related`         | Tag-overlap related posts ("Also read"), random fallback |
-| GET    | `/api/blogs/{id}/images/{name}`    | Blog image asset (per-post folder)       |
+| GET    | `/api/blogs/{id}/related`         | Tag-overlap related posts ("Also read")  |
+| GET    | `/api/blogs/{id}/images/{name}`   | Blog image asset (per-post folder)       |
+| GET    | `/api/blogs/images/{name}`        | Retired shared image URLs (410)          |
 | GET    | `/api/learn/subjects`             | List tutorial subjects                   |
-| GET    | `/api/learn/subjects/{id}/chapters` | List chapters for a subject            |
+| GET    | `/api/learn/subjects/{subjectId}/chapters` | List chapters for a subject     |
 | GET    | `/api/learn/subjects/{subjectId}/chapters/{chapterId}/content` | Chapter markdown content |
-| GET    | `/api/learn/images/{folder}/{name}` | Tutorial image asset                  |
+| GET    | `/api/learn/images/{folder}/{name}` | Tutorial image asset (default thumbnail fallback) |
 | GET    | `/api/products/{id}/content`      | Product detail page markdown content     |
 | GET    | `/api/products/{id}/images/{name}`  | Product image asset                    |
 | POST   | `/api/admin/login`                | Admin authentication (JWT)               |
 | POST   | `/api/admin/sync-blogs`           | Sync blog markdown files to DB           |
 | POST   | `/api/admin/sync-learn`           | Sync tutorial markdown files to DB       |
-| POST   | `/api/admin/analytics`            | Blog analytics (views/likes by date & country, top blogs; optional `blog_id` filter) |
-
----
+| POST   | `/api/admin/analytics`            | Blog analytics (optional `blog_id` filter) |
+| GET    | `/api/github/contributions`       | GitHub contribution calendar proxy       |
 
 ## SEO & Customization
 
-The project uses `[{#SEO-KEY#}]` placeholders for SEO/meta values that vary per deployment. The CI/CD pipeline replaces them before build. In production, `api/public/page.php` renders a **unique server-side `<head>` per URL** (title, description, canonical, OG/Twitter, JSON-LD) at runtime, reading the `SEO_*` values from `api/.env` (helpers in `api/src/seo-helpers.php`). Static personal data (profile, projects, work history) lives in source files and is edited directly.
+SEO is handled by Next.js's built-in Metadata API: root defaults and page templates in `webapp/src/app/layout.tsx`, per-route `generateMetadata` in each `page.tsx`, JSON-LD rendered as server components (with CSP nonce), plus `sitemap.ts` and `robots.ts`. There is no client-side head manager or crawler-only fallback markup.
+
+Values resolve server-side in this order: `SEO_*` environment variable → `[{#SEO-...#}]` placeholder token in `webapp/src/data/seo.ts` → (for URLs) `APP_URL` fallback. The placeholders are kept intact in source so the CI substitution workflow still works if used.
 
 ### SEO Placeholders
-
-These appear in `ui/index.html`, page `document.title` calls, `ui/public/robots.txt`, `api/public/sitemap.php`, and as fallback defaults in `api/src/seo-helpers.php`:
 
 | Placeholder | Purpose | Example Value |
 |---|---|---|
@@ -301,69 +256,25 @@ These appear in `ui/index.html`, page `document.title` calls, `ui/public/robots.
 | `[{#SEO-TITLE#}]` | Job title / tagline | `Data, AI & Full-Stack Engineer` |
 | `[{#SEO-DOMAIN#}]` | Domain name (without protocol) | `shakeelansari.me` |
 | `[{#SEO-DESC#}]` | Meta description (long) | `Personal portfolio showcasing...` |
-| `[{#SEO-DESC-SHORT#}]` | Twitter description (short) | `Data, AI & Full-Stack Engineer. Portfolio, blogs, and projects.` |
+| `[{#SEO-DESC-SHORT#}]` | Short description | `Data, AI & Full-Stack Engineer. Portfolio, blogs, and projects.` |
 | `[{#SEO-GITHUB-URL#}]` | Full GitHub profile URL | `https://github.com/shakeelansari63` |
 | `[{#SEO-LINKEDIN-URL#}]` | Full LinkedIn profile URL | `https://www.linkedin.com/in/shakeelansari63/` |
 | `[{#SEO-TWITTER-USER#}]` | Twitter/X username | `shakeelansari63` |
 | `[{#SEO-AVATAR-URL#}]` | Avatar image URL (OG image) | `https://avatars.githubusercontent.com/shakeelansari63` |
 
-### Replacing Placeholders
-
-**For CI/CD (GitHub Actions):** Edit the `SEO_*` environment variables in `.github/workflows/deploy.yml` with your values:
-
-```yaml
-SEO_NAME: "Your Name"
-SEO_TITLE: "Your Title"
-SEO_DOMAIN: "yourdomain.com"
-SEO_DESC: "Your meta description"
-SEO_DESC_SHORT: "Your short description"
-SEO_GITHUB_URL: "https://github.com/your-username"
-SEO_LINKEDIN_URL: "https://linkedin.com/in/your-profile"
-SEO_TWITTER_USER: "your-handle"
-SEO_AVATAR_URL: "https://avatars.githubusercontent.com/your-username"
-```
-
-**For local development / `task test-prod`:** Add the `SEO_*` values to `api/.env` — `page.php` and `sitemap.php` read them at runtime, so no `sed` step is needed. The placeholders only show up as fallbacks when the variables are missing.
+Set the `SEO_*` values in `webapp/.env` locally and in Hostinger's environment variables in production. If you prefer not to use env vars, replacing the tokens in `webapp/src/data/seo.ts` also works.
 
 ### Static Data (edit directly)
 
-These files contain your personal data and must be updated manually:
-
 | File | What to edit |
 |---|---|
-| `ui/src/data/profile.ts` | GitHub username, social links, email, timezone (used by footer too) |
-| `ui/src/data/settings.ts` | Feature toggles — `showExpo`, `showBlogs`, `showTutorial` (set `false` to hide from toolbar + routes), `themeColor` accent |
-| `ui/src/data/skills.ts` | Skills list |
-| `ui/src/data/work.ts` | Work experience / job history |
-| `ui/src/data/expo.ts` | Portfolio projects (name, description, URLs) |
-| `ui/public/favicon.svg` | Replace with your own SVG favicon |
-| `ui/index.html:13-18` | Google Fonts (optional) |
-
-### Environment Template (`api/.env.template`)
-
-| Variable | Default | Description |
-|---|---|---|
-| `APP_ENV` | `development` | Set `production` on deploy |
-| `APP_URL` | `http://localhost:3000` | Set to `https://[your-domain].com` in production |
-| `ADMIN_USERNAME` | _(empty)_ | Your admin username |
-| `ADMIN_PASSWORD` | *(empty)* | Your admin password |
-| `JWT_SECRET` | *(empty)* | A random secure string |
-| `DB_HOST` | `localhost` | MySQL host (leave empty to skip DB) |
-| `DB_PORT` | `3306` | MySQL port |
-| `DB_NAME` | *(empty)* | MySQL database name |
-| `DB_USER` | *(empty)* | MySQL user |
-| `DB_PASS` | *(empty)* | MySQL password |
-| `SEO_NAME` | *(empty)* | Full name (page titles, JSON-LD) |
-| `SEO_TITLE` | *(empty)* | Job title / tagline |
-| `SEO_DOMAIN` | *(empty)* | Domain without protocol |
-| `SEO_DESC` | *(empty)* | Long meta description |
-| `SEO_DESC_SHORT` | *(empty)* | Short description |
-| `SEO_GITHUB_URL` | *(empty)* | GitHub profile URL |
-| `SEO_LINKEDIN_URL` | *(empty)* | LinkedIn profile URL |
-| `SEO_TWITTER_USER` | *(empty)* | Twitter/X username |
-| `SEO_AVATAR_URL` | *(empty)* | Avatar URL (OG image) |
-
-> The `SEO_*` values are double-quoted in the template because they contain spaces; keep the quotes when editing `api/.env`.
+| `webapp/src/data/profile.ts` | GitHub username, social links, email, timezone |
+| `webapp/src/data/settings.ts` | Feature toggles — `showExpo`, `showBlogs`, `showTutorial`, `themeColor` |
+| `webapp/src/data/skills.ts` | Skills list |
+| `webapp/src/data/work.ts` | Work experience / job history |
+| `webapp/src/data/expo.ts` | Portfolio projects (name, description, URLs) |
+| `webapp/public/favicon.svg` | SVG favicon |
+| `webapp/src/app/layout.tsx` | Site-wide metadata defaults and fonts |
 
 ---
 

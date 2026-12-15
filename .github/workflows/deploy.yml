@@ -1,120 +1,86 @@
 name: Build & Deploy
 
 on:
-    push:
-        branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# Never run two builds/deploys for the same branch at once.
+concurrency:
+  group: deploy-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  NODE_VERSION: "22"
+  ## SEO values.
+  ##
+  ## The same keys must also be set as environment variables on the Hostinger
+  ## site (hPanel -> Websites -> <site> -> Environment variables), because the
+  ## production build and runtime happen there. The `[{#SEO-...#}]` placeholders
+  ## in `webapp/src/data/seo.ts` remain the fallback when a key is absent.
+  APP_ENV: production
+  APP_URL: https://shakeelansari.me
+  SEO_NAME: "Shakeel Ansari"
+  SEO_TITLE: "Data, AI & Full-Stack Engineer"
+  SEO_DOMAIN: "shakeelansari.me"
+  SEO_DESC: "Personal portfolio showcasing GitHub projects, technical blogs, and open-source contributions."
+  SEO_DESC_SHORT: "Data, AI & Full-Stack Engineer. Portfolio, blogs, and projects."
+  SEO_GITHUB_URL: "https://github.com/shakeelansari63"
+  SEO_LINKEDIN_URL: "https://www.linkedin.com/in/shakeelansari63/"
+  SEO_TWITTER_USER: "shakeelansari63"
+  SEO_AVATAR_URL: "https://avatars.githubusercontent.com/shakeelansari63"
 
 jobs:
-    build-and-deploy:
-        runs-on: ubuntu-latest
-        environment: production
+  build:
+    name: Build & verify
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
 
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: "npm"
+          cache-dependency-path: webapp/package-lock.json
+
+      - name: Install dependencies
+        working-directory: webapp
+        run: npm ci
+
+      - name: Type check
+        working-directory: webapp
+        run: npm run typecheck
+
+      # `npm run build` runs scripts/sync-content.mjs first, which mirrors
+      # ../blogs, ../products and ../tutorial into webapp/content.
+      - name: Build
+        working-directory: webapp
+        run: npm run build
+
+  deploy:
+    name: Deploy (Hostinger)
+    needs: build
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      # Hostinger builds and runs Node.js apps itself, so there is nothing to
+      # upload: this triggers a build of the pushed commit through the GitHub
+      # connection configured in hPanel and waits for it to finish.
+      #
+      # Without HOSTINGER_API_TOKEN the step is skipped and the deployment is
+      # left to Hostinger's own push-to-deploy webhook (same build, same
+      # result), so a missing token never breaks the pipeline.
+      - name: Trigger Hostinger deployment
         env:
-            ## App Secrets
-            APP_ENV: production
-            APP_URL: https://shakeelansari.me
-            ADMIN_USERNAME: ${{ secrets.ADMIN_USERNAME }}
-            ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD }}
-            JWT_SECRET: ${{ secrets.JWT_SECRET }}
-            DB_HOST: ${{ secrets.DB_HOST }}
-            DB_NAME: ${{ secrets.DB_NAME }}
-            DB_USER: ${{ secrets.DB_USER }}
-            DB_PASS: ${{ secrets.DB_PASS }}
+          HOSTINGER_API_TOKEN: ${{ secrets.HOSTINGER_API_TOKEN }}
+          DEPLOY_DOMAIN: ${{ vars.DEPLOY_DOMAIN || 'shakeelansari.me' }}
+        run: |
+          if [ -z "$HOSTINGER_API_TOKEN" ]; then
+            echo "::notice::HOSTINGER_API_TOKEN is not set — relying on Hostinger's push-to-deploy webhook."
+            exit 0
+          fi
 
-            ## SEO Values
-            SEO_NAME: "Shakeel Ansari"
-            SEO_TITLE: "Data, AI & Full-Stack Engineer"
-            SEO_DOMAIN: "shakeelansari.me"
-            SEO_DESC: "Personal portfolio showcasing GitHub projects, technical blogs, and open-source contributions."
-            SEO_DESC_SHORT: "Data, AI & Full-Stack Engineer. Portfolio, blogs, and projects."
-            SEO_GITHUB_URL: "https://github.com/shakeelansari63"
-            SEO_LINKEDIN_URL: "https://www.linkedin.com/in/shakeelansari63/"
-            SEO_TWITTER_USER: "shakeelansari63"
-            SEO_AVATAR_URL: "https://avatars.githubusercontent.com/shakeelansari63"
+          curl -fsSL https://github.com/hostinger/api-cli/releases/latest/download/install.sh | sh
+          export PATH="$HOME/.local/bin:$PATH"
 
-        steps:
-            - uses: actions/checkout@v4
-
-            - name: Replace SEO placeholders
-              run: |
-                  escape_val() { printf '%s\n' "$1" | sed -e 's/[&|\/\\]/\\&/g'; }
-                  grep -rlo '\[{#SEO-[^#]*#}\]' . 2>/dev/null | sort -u | while read -r file; do
-                    sed -i \
-                      -e "s|\[{#SEO-NAME#}\]|$(escape_val "$SEO_NAME")|g" \
-                      -e "s|\[{#SEO-TITLE#}\]|$(escape_val "$SEO_TITLE")|g" \
-                      -e "s|\[{#SEO-DOMAIN#}\]|$(escape_val "$SEO_DOMAIN")|g" \
-                      -e "s|\[{#SEO-DESC#}\]|$(escape_val "$SEO_DESC")|g" \
-                      -e "s|\[{#SEO-DESC-SHORT#}\]|$(escape_val "$SEO_DESC_SHORT")|g" \
-                      -e "s|\[{#SEO-GITHUB-URL#}\]|$(escape_val "$SEO_GITHUB_URL")|g" \
-                      -e "s|\[{#SEO-LINKEDIN-URL#}\]|$(escape_val "$SEO_LINKEDIN_URL")|g" \
-                      -e "s|\[{#SEO-TWITTER-USER#}\]|$(escape_val "$SEO_TWITTER_USER")|g" \
-                      -e "s|\[{#SEO-AVATAR-URL#}\]|$(escape_val "$SEO_AVATAR_URL")|g" \
-                      "$file"
-                  done
-
-            - name: Build UI
-              uses: actions/setup-node@v4
-              with:
-                  node-version: 24
-                  cache: "npm"
-                  cache-dependency-path: ui/package-lock.json
-            - run: npm ci
-              working-directory: ui
-            - run: npm run build
-              working-directory: ui
-
-            - name: Build API
-              uses: shivammathur/setup-php@v2
-              with:
-                  php-version: 8.2
-                  extensions: mbstring, pdo, pdo_mysql
-            - run: composer install --no-dev --optimize-autoloader
-              working-directory: api
-
-            - name: Generate .env from template
-              run: |
-                  cp api/.env.template api/.env
-                  grep -oP '{#\K[^#]+(?=#})' api/.env.template | while IFS= read -r var; do
-                      val="${!var}"
-                      # Escape sed replacement metacharacters. Without this, an '&'
-                      # in a value (e.g. "Data, AI & Full-Stack Engineer") expands
-                      # to the whole match, leaking "{#SEO_TITLE#}" into <title>,
-                      # OG/Twitter tags and JSON-LD in production.
-                      esc=$(printf '%s' "$val" | sed -e 's/[&|\\]/\\&/g')
-                      sed -i "s|{#$var#}|$esc|g" api/.env
-                  done
-
-            - name: Assemble deployable
-              run: |
-                  mkdir -p deploy/api
-                  cp -r ui/dist/* deploy/
-                  cp -r api/public deploy/api/public
-                  cp -r api/src deploy/api/src
-                  cp -r api/vendor deploy/api/vendor
-                  cp -r api/.htaccess deploy/api/
-                  cp -r api/.env deploy/api/
-                  cp -r blogs deploy/blogs
-                  cp -r tutorial deploy/tutorial
-                  cp -r products deploy/products
-                  cp .htaccess deploy/
-
-            - name: Install lftp
-              run: sudo apt-get update && sudo apt-get install -y lftp
-
-            - name: Deploy to Hostinger
-              env:
-                  HOST: ${{ secrets.DEPLOY_HOST }}
-                  USER: ${{ secrets.DEPLOY_USER }}
-                  PASS: ${{ secrets.DEPLOY_PASSWORD }}
-                  DPTH: ${{ secrets.DEPLOY_PATH }}
-              run: |
-                  lftp -c "
-                    set net:connection-limit 10;
-                    set mirror:parallel-transfer-count 10;
-                    set net:socket-buffer 65535;
-                    set ftp:ssl-force true;
-                    set ssl:verify-certificate no;
-                    open -u $USER,$PASS ftp://$HOST;
-                    mirror -R --delete --parallel=15 --verbose deploy/ $DPTH;
-                    quit
-                  "
+          hostinger up --source git --domain "$DEPLOY_DOMAIN" --yes --format json

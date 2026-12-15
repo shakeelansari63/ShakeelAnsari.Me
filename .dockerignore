@@ -1,6 +1,10 @@
 .git
 deploy
 test-prod
-ui/node_modules
-api/vendor
-api/.env
+**/node_modules
+webapp/.next
+webapp/content
+*.log
+.env
+.env.*
+!.env.example

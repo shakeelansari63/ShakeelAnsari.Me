@@ -1,0 +1,11 @@
+node_modules/
+.next/
+out/
+build/
+.env
+.env.local
+.env.*.local
+# Generated from ../blogs, ../products, ../tutorial by scripts/sync-content.mjs
+content/
+*.tsbuildinfo
+next-env.d.ts
