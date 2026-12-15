@@ -216,10 +216,14 @@ html.scrolled .header {
   }
 }
 
-/* Higher-specificity padding guards: AntD's runtime-injected
-   .ant-layout-header (padding: 0 50px) must never win ties */
+/* Higher-specificity guards for AntD's runtime-injected
+   .ant-layout-header (padding: 0 50px, height/line-height: 64px).
+   Matching the 56px .headerInner height removes the dead space
+   below the content. */
 .header.header {
   padding: 0 24px;
+  height: 56px;
+  line-height: normal;
 }
 
 @media (max-width: 768px) {
