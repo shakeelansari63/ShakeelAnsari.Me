@@ -2,6 +2,7 @@ import { Suspense, lazy } from "react";
 import { Routes, Route } from "react-router-dom";
 import ScrollShrink from "./components/shared/ScrollShrink";
 import ScrollToTop from "./components/shared/ScrollToTop";
+import AutoHideScrollbar from "./components/shared/AutoHideScrollbar";
 import LoadingSpinner from "./components/shared/LoadingSpinner";
 import { settings } from "./data/settings";
 
@@ -25,6 +26,7 @@ function App() {
         <>
             <ScrollShrink />
             <ScrollToTop />
+            <AutoHideScrollbar />
             <div className="app-layout">
               <Suspense fallback={<LoadingSpinner />}>
                   <Routes>

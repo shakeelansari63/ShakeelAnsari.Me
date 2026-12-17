@@ -333,7 +333,7 @@ body {
    .ant-skeleton-content background override would cover it and kill
    the visible loading motion) */
 
-/* Scrollbar styling */
+/* Scrollbar styling (inner scroll containers) */
 ::-webkit-scrollbar {
   width: 8px;
   height: 8px;
@@ -350,6 +350,77 @@ body {
 
 ::-webkit-scrollbar-thumb:hover {
   background: var(--ant-color-text-tertiary);
+}
+
+/* Hide the native page scrollbar; AutoHideScrollbar renders an overlay thumb */
+html {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+html::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+.auto-scrollbar {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 14px;
+  z-index: 1200;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.35s ease;
+}
+
+.auto-scrollbar.is-visible {
+  opacity: 1;
+}
+
+.auto-scrollbar-thumb {
+  position: absolute;
+  top: 0;
+  right: 3px;
+  width: 6px;
+  min-height: 32px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.32);
+  pointer-events: none;
+  touch-action: none;
+  transition: width 0.2s ease, background-color 0.2s ease;
+  will-change: transform;
+}
+
+.auto-scrollbar.is-visible .auto-scrollbar-thumb,
+.auto-scrollbar.is-hovered .auto-scrollbar-thumb {
+  pointer-events: auto;
+  cursor: grab;
+}
+
+.auto-scrollbar.is-dragging .auto-scrollbar-thumb {
+  pointer-events: auto;
+  cursor: grabbing;
+}
+
+.dark .auto-scrollbar-thumb,
+[data-theme='dark'] .auto-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.32);
+}
+
+.auto-scrollbar.is-hovered .auto-scrollbar-thumb,
+.auto-scrollbar.is-dragging .auto-scrollbar-thumb {
+  width: 8px;
+  background: rgba(0, 0, 0, 0.5);
+}
+
+.dark .auto-scrollbar.is-hovered .auto-scrollbar-thumb,
+[data-theme='dark'] .auto-scrollbar.is-hovered .auto-scrollbar-thumb,
+.dark .auto-scrollbar.is-dragging .auto-scrollbar-thumb,
+[data-theme='dark'] .auto-scrollbar.is-dragging .auto-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.5);
 }
 
 /* Focus visible styles */
