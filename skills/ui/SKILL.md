@@ -123,7 +123,7 @@ All API response types are defined here. Key interfaces:
   />
   ```
 - `ProductPage` passes `type="product"`, `image={image}`, and `keywords={tags.join(', ')}`; `SeoHead` makes relative `/api/...` images absolute and matches the server's `og:image`/`twitter:image`. Keep the title format `${title} — ${seo.name}` identical to `page.php`.
-- Pass `robots="noindex, follow"` for `/stats` and `robots="noindex, nofollow"` for `/admin`; `SeoHead` overrides the default `index, follow`.
+- Pass `robots="noindex, nofollow"` for `/admin`; `SeoHead` overrides the default `index, follow`.
 - **Do NOT** use `document.title = ...` directly — `SeoHead` handles it.
 - **Do NOT** render `<Helmet>` directly in pages — use `<SeoHead>`; it is the single source of client head tags.
 - The `[{#SEO-*#}]` placeholders in `ui/index.html` remain as the build template for `page.php`; `page.php` overrides the head at runtime from `api/.env` `SEO_*` vars.

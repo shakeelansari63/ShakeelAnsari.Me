@@ -24,7 +24,6 @@ export default function StatsPage() {
       <SeoHead
         title={`Stats — ${seo.name}`}
         description={`GitHub Stats of ${seo.name}`}
-        robots="noindex, follow"
       />
       <ToolBar />
       <div className="app-container">

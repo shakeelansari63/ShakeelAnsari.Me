@@ -389,7 +389,6 @@ switch ($route["type"]) {
         $seo["title"] = "Stats — " . $seo["name"];
         $seo["description"] = "GitHub Stats of " . $seo["name"];
         $seo["canonical"] = $seo["domain"] . "/stats";
-        $seo["robots"] = "noindex, follow";
         break;
 
     case "admin":
