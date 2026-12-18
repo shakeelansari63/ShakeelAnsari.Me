@@ -28,6 +28,7 @@ export interface TabNote {
 export type TabStep =
   | { kind: 'notes'; notes: TabNote[] }
   | { kind: 'rest' }
+  | { kind: 'delay' }
   | { kind: 'bar' };
 
 export interface ParsedTab {
@@ -104,9 +105,15 @@ interface ParsedNoteToken {
   labels: string[];
 }
 
+/** A `-` (or `_`) label inside a label list inserts a small delay/gap. */
+function isDelayLabel(label: string): boolean {
+  return label === '-' || label === '_';
+}
+
 /**
  * Parses one note token such as `e(0)` or `e(0, 2, 4)`.
- * Commas inside the parentheses mean sequential notes on the same string.
+ * Commas inside the parentheses mean sequential notes on the same string;
+ * a `-` or `_` label among them is a delay placeholder.
  */
 function parseNoteToken(token: string): ParsedNoteToken | null {
   const match = NOTE_PATTERN.exec(token);
@@ -155,8 +162,12 @@ export function parseGuitarTab(raw: string): ParsedTab | null {
     }
 
     if (parsedNotes.length === 1) {
-      // e(0, 2, 4) -> e(0), e(2), e(4)
+      // e(0, 2, 4) -> e(0), e(2), e(4); e(4, 5, -, 6) inserts a delay after 5.
       for (const label of parsedNotes[0].labels) {
+        if (isDelayLabel(label)) {
+          steps.push({ kind: 'delay' });
+          continue;
+        }
         steps.push({
           kind: 'notes',
           notes: [{ string: parsedNotes[0].string, label }],
@@ -169,6 +180,8 @@ export function parseGuitarTab(raw: string): ParsedTab | null {
     // hold exactly one note. Mixing a multi-note shorthand with '+' would make
     // the timing ambiguous, so reject it.
     if (parsedNotes.some((note) => note.labels.length !== 1)) return null;
+    // A delay has no string of its own, so reject it inside a `+` group.
+    if (parsedNotes.some((note) => isDelayLabel(note.labels[0]))) return null;
 
     steps.push({
       kind: 'notes',
@@ -240,6 +253,9 @@ export function buildTabLines(parsed: ParsedTab): RenderedTab {
     return Math.max(longest, ...step.notes.map((note) => note.label.length));
   }, 0);
   const cellWidth = Math.max(4, longestLabel + 2);
+  // A delay is a partial gap — half a cell (at least one filler) — so a `-`
+  // between notes reads as a slight pause rather than a full rest column.
+  const delayWidth = Math.max(1, Math.floor(cellWidth / 2));
 
   const rows: TabRow[] = GUITAR_STRINGS.map((stringName) => {
     const tokens: TabToken[] = [
@@ -254,6 +270,10 @@ export function buildTabLines(parsed: ParsedTab): RenderedTab {
       }
       if (step.kind === 'rest') {
         tokens.push({ text: FILLER.repeat(cellWidth), kind: 'plain' });
+        continue;
+      }
+      if (step.kind === 'delay') {
+        tokens.push({ text: FILLER.repeat(delayWidth), kind: 'plain' });
         continue;
       }
 

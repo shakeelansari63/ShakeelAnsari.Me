@@ -2,74 +2,90 @@
 
 ```guitar-tab
 lyrics: Jingle Bell, Jingle Bell
-tabs: e(0, 0, 0), |, e(0, 0, 0)
+tabs: e(4, 4, 4, -, 4, 4, 4)
 ```
 
 ```guitar-tab
 lyrics: Jingle All The Way
-tabs: e(0, 3), B(1, 3), e(0)
+tabs: e(4, 7), B(5, 7), e(4)
 ```
-
----
 
 ```guitar-tab
 lyrics: Oh What Fun It Is To Ride
-tabs: e(1, 1, 1, 1, 1, 0, 0)
+tabs: e(5, 5, 5, -, 5, 5, 4, 4)
 ```
 
 ```guitar-tab
-lyrics: In a One Horse Open Sleigh
-tabs: e(0, 0), B(3, 3), e(0), B(3), e(3)
-```
-
----
-
-```guitar-tab
-lyrics: Dashing Through The Snow
-tabs: G(0), e(0), B(3, 1), G(0)
-```
-
-```guitar-tab
-lyrics: In a One-Horse Open Sleigh
-tabs: G(0, 0, 0), e(0), B(3, 1), G(2)
-```
-
----
-
-```guitar-tab
-lyrics: Over The Fields We Go
-tabs: G(2), e(1, 0), B(3, 0)
-```
-
-```guitar-tab
-lyrics: Laughing All The Way
-tabs: e(3, 3, 0), B(3, 1)
+lyrics: In a One Horse Open Sleigh, Hey
+tabs: e(4, 4, -, 4), B(7, 7), e(4), B(7, -, -), e(7)
 ```
 
 ---
 
 ```guitar-tab
 lyrics: Jingle Bell, Jingle Bell
-tabs: e(0, 0, 0), |, e(0, 0, 0)
+tabs: e(4, 4, 4, -, 4, 4, 4)
 ```
 
 ```guitar-tab
 lyrics: Jingle All The Way
-tabs: e(0, 3), B(1, 3), e(0)
+tabs: e(4, 7), B(5, 7), e(4)
 ```
-
----
 
 ```guitar-tab
 lyrics: Oh What Fun It Is To Ride
-tabs: e(1, 1, 1, 1, 1, 0, 0)
+tabs: e(5, 5, 5, -, 5, 5, 4, 4)
 ```
 
 ```guitar-tab
 lyrics: In a One Horse Open Sleigh
-tabs: e(0, 0), B(3, 3), e(0), B(3), e(3)
+tabs: e(4, 4, -, 7, 7, 5), B(7, 5)
 ```
 
 ---
 
-### Credits: [Rashmi @ Acouster](https://www.acousterr.com/tab/jingle-bells-tabs)
+```guitar-tab
+lyrics: Dashing Through The Snow
+tabs: G(4), e(4), B(7, 5), G(4)
+```
+
+```guitar-tab
+lyrics: In a One-Horse Open Sleigh
+tabs: G(4, 4, -, 4), e(4), B(7, 5), G(4)
+```
+
+```guitar-tab
+lyrics: O'er The Fields We Go
+tabs: G(6), e(5, 4), B(7, 4)
+```
+
+```guitar-tab
+lyrics: Laughing All The Way
+tabs: e(7, 7, 4), B(7, 5)
+```
+
+---
+
+```guitar-tab
+lyrics: Jingle Bell, Jingle Bell
+tabs: e(4, 4, 4, -, 4, 4, 4)
+```
+
+```guitar-tab
+lyrics: Jingle All The Way
+tabs: e(4, 7), B(5, 7), e(4)
+```
+
+```guitar-tab
+lyrics: Oh What Fun It Is To Ride
+tabs: e(5, 5, 5, -, 5, 5, 4, 4)
+```
+
+```guitar-tab
+lyrics: In a One Horse Open Sleigh
+tabs: e(4, 4, -, 7, 7, 5), B(7, 5)
+```
+
+---
+
+### Credits: [Rashmi @ Acouster](https://www.acousterr.com/tab/jingle-bells-tabs) & [WorldXguitarist @ Ultimate-Guitar](https://tabs.ultimate-guitar.com/tab/misc-christmas/jingle-bells-tabs-131932)
