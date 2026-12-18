@@ -1,5 +1,20 @@
 ## Raabta - Agent Vinod
 
+### Watch Song on Youtube
+
+[![Raabta](https://img.youtube.com/vi/zlt38OOqwDc/hqdefault.jpg)](https://www.youtube.com/watch?v=zlt38OOqwDc)
+
+### Chords
+```guitar-chord
+lyrics: [G] [Em] [C] [D]
+```
+
+### Strumming Pattern
+```text
+↓ ↓↑ ↑↓↑
+D DU UDU
+```
+
 ### Verse 1
 
 ```guitar-chord
