@@ -123,7 +123,7 @@ This project is a **PHP 8.1+ REST API** using **Slim Framework 4** with naked **
 - **Products have no DB metadata.** `title`, `description`, `image`, and `tags` come from `products/{id}/index.md` YAML frontmatter. `image` values are resolved through `resolveProductImage()` and made absolute with `seoDomain()` before being used in `og:image` / JSON-LD. Tags become `<meta name="keywords">` and JSON-LD `keywords`.
 - `seo-helpers.php` builders: `seoDefaults()`, `seoHead()`, `stripSeoTags()`, `jsonLdPerson()`, `jsonLdBlogPosting()`, `jsonLdLearningResource()`, `jsonLdProduct()`. Escaping: `htmlspecialchars(..., ENT_QUOTES)` for all head text, `json_encode` for JSON-LD.
 - `seoHead()` tags carry `data-rh="true"` — including the JSON-LD `<script>` — so `react-helmet-async` adopts/replaces/removes them on mount instead of appending duplicates. Keep the tag set in sync with `ui/src/components/shared/SeoHead.tsx`.
-- `/stats` is indexable; `/admin` is `noindex, nofollow`.
+- `/stats` is indexable and included in `sitemap.php`; `/admin` is `noindex, nofollow`.
 - `seoExpoHtml()` renders the client-only Expo list via `expoProjectEntries()`; keep it in sync with `ui/src/data/expo.ts`.
 - **`.env` quoting is load-bearing:** values with spaces/symbols must be double-quoted in `api/.env.template` (`SEO_NAME="{#SEO_NAME#}"`). phpdotenv `safeLoad()` only swallows `InvalidPathException` — an unquoted value crashes **every** PHP entrypoint (`index.php`, `page.php`, `sitemap.php`).
 

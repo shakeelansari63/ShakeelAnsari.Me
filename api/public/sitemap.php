@@ -20,6 +20,7 @@ $urls = [
     ["loc" => "$appUrl/blog", "changefreq" => "weekly", "priority" => "0.9"],
     ["loc" => "$appUrl/expo", "changefreq" => "monthly", "priority" => "0.8"],
     ["loc" => "$appUrl/learn", "changefreq" => "monthly", "priority" => "0.8"],
+    ["loc" => "$appUrl/stats", "changefreq" => "weekly", "priority" => "0.7"],
 ];
 
 if ($pdo) {
