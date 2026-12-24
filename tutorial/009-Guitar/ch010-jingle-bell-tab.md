@@ -16,15 +16,15 @@ tabs: e(5, 5, 5, -, 5, 5, 4, 4)
 ```
 
 ```guitar-tab
-lyrics: In a One Horse Open Sleigh, Hey
-tabs: e(4, 4, -, 4), B(7, 7), e(4), B(7, -, -), e(7)
+lyrics: In a One Horse Open Sleigh
+tabs: e(4, 4, -, 4), B(7, 7), e(4), B(7)
 ```
 
 ---
 
 ```guitar-tab
-lyrics: Jingle Bell, Jingle Bell
-tabs: e(4, 4, 4, -, 4, 4, 4)
+lyrics: Hey, Jingle Bell, Jingle Bell
+tabs: e(7, -, 4, 4, 4, -, 4, 4, 4)
 ```
 
 ```guitar-tab
@@ -67,8 +67,8 @@ tabs: e(7, 7, 4), B(7, 5)
 ---
 
 ```guitar-tab
-lyrics: Jingle Bell, Jingle Bell
-tabs: e(4, 4, 4, -, 4, 4, 4)
+lyrics: Hey, Jingle Bell, Jingle Bell
+tabs: e(7, -, 4, 4, 4, -, 4, 4, 4)
 ```
 
 ```guitar-tab
