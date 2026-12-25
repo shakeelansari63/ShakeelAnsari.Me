@@ -37,13 +37,6 @@ export const expo: ExpoProject[] = [
     thumbnail: "",
   },
   {
-    name: "MyTrA",
-    description:
-      "My True Assistant. AI assistant for your mobile with power of MCP and Agents.",
-    codeUrl: "https://github.com/shakeelansari63/MyTrA",
-    thumbnail: "",
-  },
-  {
     name: "Rocket-Invo",
     description: "Billing software for small scale business.",
     codeUrl: "https://github.com/shakeelansari63/Rocket-Invo",
