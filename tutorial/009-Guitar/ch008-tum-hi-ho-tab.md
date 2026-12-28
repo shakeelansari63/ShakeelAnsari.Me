@@ -2,7 +2,7 @@
 
 ```guitar-tab
 lyrics: Intro x4
-tabs: e(2, 5, 9, 9), |, e(10, 5, 7, 4)
+tabs: e(2, 5, 9, 9, -, 10, 5, 7, 4)
 ```
 
 ```guitar-tab

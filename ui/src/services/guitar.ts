@@ -222,21 +222,23 @@ export interface RenderedTab {
  */
 const FILLER = '—';
 
-/** One space each side of a note so the filler never touches the number. */
+/**
+ * Pads a note label to `width` with spaces plus a single trailing filler.
+ * Only the trailing filler is drawn for a note cell, so adjacent notes always
+ * have exactly one em dash between them no matter how wide the label is.
+ */
 function splitCell(
   label: string,
   width: number,
 ): { left: string; label: string; right: string } {
-  const hasGap = width - label.length >= 2;
-  const gap = hasGap ? 1 : 0;
-  const padding = Math.max(0, width - label.length - gap * 2);
-  const left = Math.floor(padding / 2);
-  const right = padding - left;
-  const space = ' '.repeat(gap);
+  // Reserve the trailing filler and one mandatory space on each side.
+  const padding = Math.max(0, width - label.length - 3);
+  const left = Math.floor(padding / 2) + 1;
+  const right = Math.ceil(padding / 2) + 1;
   return {
-    left: `${FILLER.repeat(left)}${space}`,
+    left: ' '.repeat(left),
     label,
-    right: `${space}${FILLER.repeat(right)}`,
+    right: `${' '.repeat(right)}${FILLER}`,
   };
 }
 
@@ -252,7 +254,10 @@ export function buildTabLines(parsed: ParsedTab): RenderedTab {
     if (step.kind !== 'notes') return longest;
     return Math.max(longest, ...step.notes.map((note) => note.label.length));
   }, 0);
-  const cellWidth = Math.max(4, longestLabel + 2);
+  // Keep one filler column beyond the label plus the two surrounding spaces,
+  // so even the widest label (e.g. adjacent two-digit frets `12 — 14`) still
+  // has an em dash between notes instead of collapsing to plain whitespace.
+  const cellWidth = Math.max(4, longestLabel + 3);
   // A delay is a partial gap — half a cell (at least one filler) — so a `-`
   // between notes reads as a slight pause rather than a full rest column.
   const delayWidth = Math.max(1, Math.floor(cellWidth / 2));
