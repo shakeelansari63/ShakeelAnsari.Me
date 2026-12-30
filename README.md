@@ -14,28 +14,28 @@ Personal portfolio website for [shakeelansari.me](https://shakeelansari.me) — 
 ## Project Structure
 
 ```
-├── ui/          – React frontend (Vite)
+├── ui/                     – React frontend (Vite)
 │   ├── src/
-│   │   ├── components/   – React components (Home, Blog, BlogReader, Expo, Admin/analytics, shared)
-│   │   ├── pages/        – Page-level components (incl. Stats, Admin, NotFound)
-│   │   ├── context/      – ThemeContext (persisted dark/light mode)
-│   │   ├── services/     – API client, data, stats
-│   │   └── models/       – TypeScript interfaces
-│   ├── tailwind.config.js – Tailwind v3 (Preflight disabled; AntD ships its own reset)
-│   ├── postcss.config.js – PostCSS/Autoprefixer
-│   └── index.html        – Vite entry; in production the <head> is server-rendered per-URL by api/public/page.php
-├── api/         – PHP API backend (Slim Framework)
-│   ├── public/           – Entry points (index.php API, page.php per-URL SEO shell, sitemap.php)
-│   ├── src/              – Routes (blogs, admin), helpers, DB, seo-helpers
-│   └── db/               – Database schema (schema.sql)
-├── blogs/       – Blog posts, one folder per post (`{id}/blog.md` + co-located images)
-├── products/    – Markdown product pages (detailed write-ups)
-├── prompts/     – Reusable AI system prompts (e.g. blog writer)
-├── tutorial/    – Multi-subject tutorial content (Python, Golang, Scala, etc.)
-├── test-prod.dockerfile – Multi-stage Podman image for the local production test
-├── Taskfile.yaml       – go-task tasks for setup, dev servers, and the local production test
-├── .dockerignore        – Keeps the test image build context lean
-└── .github/     – CI/CD workflow
+│   │   ├── components/     – React components (Home, Blog, BlogReader, Expo, Admin/analytics, shared)
+│   │   ├── pages/          – Page-level components (incl. Stats, Admin, NotFound)
+│   │   ├── context/        – ThemeContext (persisted dark/light mode)
+│   │   ├── services/       – API client, data, stats
+│   │   └── models/         – TypeScript interfaces
+│   ├── tailwind.config.js  – Tailwind v3 (Preflight disabled; AntD ships its own reset)
+│   ├── postcss.config.js   – PostCSS/Autoprefixer
+│   └── index.html          – Vite entry; in production the <head> is server-rendered per-URL by api/public/page.php
+├── api/                    – PHP API backend (Slim Framework)
+│   ├── public/             – Entry points (index.php API, page.php per-URL SEO shell, sitemap.php)
+│   ├── src/                – Routes (blogs, admin), helpers, DB, seo-helpers
+│   └── db/                 – Database schema (schema.sql)
+├── blogs/                  – Blog posts, one folder per post (`{id}/blog.md` + co-located images)
+├── products/               – Markdown product pages (detailed write-ups)
+├── prompts/                – Reusable AI system prompts (e.g. blog writer)
+├── tutorial/               – Multi-subject tutorial content (Python, Golang, Scala, etc.)
+├── test-prod.dockerfile    – Multi-stage Podman image for the local production test
+├── Taskfile.yaml           – go-task tasks for setup, dev servers, and the local production test
+├── .dockerignore           – Keeps the test image build context lean
+└── .github/                – CI/CD workflow
 ```
 
 ---
