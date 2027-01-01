@@ -38,8 +38,11 @@ export const expo: ExpoProject[] = [
   },
   {
     name: "Rocket-Invo",
-    description: "Billing software for small scale business.",
+    description:
+      "Free, open-source, offline desktop invoicing and inventory app for small businesses.",
+    appUrl: "https://github.com/shakeelansari63/Rocket-Invo/releases",
     codeUrl: "https://github.com/shakeelansari63/Rocket-Invo",
+    productPageUrl: "/product/rocket-invo",
     thumbnail: "",
   },
   {
