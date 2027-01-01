@@ -78,7 +78,7 @@ Guitarists is natively compiled for all major operating systems:
 
 | | |
 |:------:|:------:|
-| [![Download](images/get-it-on-github.png)](https://github.com/shakeelansari63/Guitarists/releases) | [![View Source](images/github-repo.png)](https://github.com/shakeelansari63/Guitarists) |
+| [![Download](https://img.shields.io/badge/Download-Releases-fabc3d?style=for-the-badge&logo=github&logoColor=black)](https://github.com/shakeelansari63/Guitarists/releases) | [![View Source](https://img.shields.io/badge/View%20Source-GitHub-1f2937?style=for-the-badge&logo=github&logoColor=white)](https://github.com/shakeelansari63/Guitarists) |
 
 ---
 

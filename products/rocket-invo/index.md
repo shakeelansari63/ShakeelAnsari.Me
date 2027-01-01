@@ -7,7 +7,7 @@ tags: Rocket Invo, Invoicing Software, Invoice Management, Inventory Management,
 
 ![Rocket Invo](images/rocket-invo-hero.png)
 
-# Rocket Invo — Invoicing that takes off, not your time
+# Rocket Invo - Invoicing that takes off, not your time
 
 > **Free · Open Source · Cross-Platform · Works Offline**
 
